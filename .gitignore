@@ -1,0 +1,20 @@
+# Datasets & Cached Features
+data/
+*.tar
+*.tar.gz
+*.npy
+
+# Model Checkpoints & Logs
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+wandb/
+runs/
+
+# Python & macOS
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
