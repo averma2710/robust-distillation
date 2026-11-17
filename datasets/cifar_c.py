@@ -80,7 +80,12 @@ class CIFAR100C(Dataset):
         corruption: str,
         severity: int = 1,
         for_teacher: bool = False,
+        normalize: bool = True,
+        n_per_severity: int = 10000,
     ):
+        # normalize=False: return [0, 1] tensors at 32x32 (models normalize
+        # internally). n_per_severity: rows per severity block (10000 for the
+        # real data; smaller for tiny fake datasets in tests).
         # 1. Validate that the corruption name and severity level (1-5) are valid
         if corruption not in ALL_CORRUPTIONS:
             raise ValueError(
@@ -95,8 +100,10 @@ class CIFAR100C(Dataset):
 
         # 2. Compute the slice indices for the chosen severity level:
         #    Severity 1 -> [0 : 10000], Severity 2 -> [10000 : 20000], ..., Severity 5 -> [40000 : 50000]
-        start_idx = (severity - 1) * 10000
-        end_idx = severity * 10000
+        if for_teacher and not normalize:
+            raise ValueError("for_teacher=True requires normalize=True")
+        start_idx = (severity - 1) * n_per_severity
+        end_idx = severity * n_per_severity
 
         # 3. Open the .npy files using memory-mapping (mmap_mode="r")
         #    so we only read the 10,000 images we need directly from disk
@@ -107,7 +114,9 @@ class CIFAR100C(Dataset):
         self.labels = np.load(lbl_path, mmap_mode="r")[start_idx:end_idx]
 
         # 4. Set up the exact same normalization transforms as datasets/cifar.py
-        if self.for_teacher:
+        if not normalize:
+            self.transform = transforms.ToTensor()
+        elif self.for_teacher:
             # 224x224 bicubic resize + ImageNet normalization for DINOv2 Teacher
             self.transform = transforms.Compose([
                 transforms.Resize((224, 224), interpolation=InterpolationMode.BICUBIC),
@@ -122,7 +131,7 @@ class CIFAR100C(Dataset):
             ])
 
     def __len__(self) -> int:
-        return 10000
+        return len(self.images)
 
     def __getitem__(self, idx: int) -> Tuple[torch.Tensor, int]:
         # 1. Grab the raw 32x32 RGB numpy image and convert to PIL Image
@@ -147,6 +156,7 @@ def get_cifar100c_dataloader(
     num_workers: int = 2,
     for_teacher: bool = False,
     download: bool = False,
+    normalize: bool = True,
 ) -> DataLoader:
     # 1. Verify that ./data/CIFAR-100-C exists (or download if download=True)
     cifar_c_dir = ensure_cifar100c_downloaded(data_dir=data_dir, download=download)
@@ -157,6 +167,7 @@ def get_cifar100c_dataloader(
         corruption=corruption,
         severity=severity,
         for_teacher=for_teacher,
+        normalize=normalize,
     )
 
     # 3. Enable pinned memory on NVIDIA GPUs (CUDA)
