@@ -5,12 +5,18 @@ data/
 *.npy
 
 # Model Checkpoints & Logs
+# *.pt covers runs/*/checkpoint.pt (never committed), runs/*/weights.pt (until the
+# team picks git / LFS / Releases for the main-run weights; then `git add -f`) and
+# the cached teacher features in data/features/.
 checkpoints/
 *.pt
+*.pt.tmp
 *.pth
 *.ckpt
 wandb/
-runs/
+# runs/<name>/{config.json, log.jsonl, metrics.json, preds.npz} ARE committed.
+runs/smoke/
+*.tmp
 
 # Python & macOS
 __pycache__/

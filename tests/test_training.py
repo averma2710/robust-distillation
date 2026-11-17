@@ -13,7 +13,13 @@ from models.teacher import DINOv2Teacher, FakeBackbone
 from utils.losses import distillation_loss, kd_kl, soft_cross_entropy
 from utils.mix import MixConfig, mix_batch
 
-FAST = ["--smoke", "--fake-data", "--num-workers", "0"]
+FAST = ["--smoke", "--fake-data", "--num-workers", "0", "--overwrite", "--no-eval"]
+
+
+@pytest.fixture(autouse=True)
+def _runs_in_tmp(tmp_path, monkeypatch):
+    """Run folders go to a temp dir, never the repo's runs/."""
+    monkeypatch.chdir(tmp_path)
 
 
 # ------------------------------------------------------------------ loss / mixing units

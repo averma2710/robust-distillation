@@ -78,7 +78,9 @@ def make_loader(
         drop_last=train and len(ds) > batch_size,
         num_workers=num_workers,
         pin_memory=torch.cuda.is_available(),
-        persistent_workers=num_workers > 0,
+        # Not persistent: workers are re-created each epoch with seeds drawn from
+        # the (re-seeded per epoch) generator, so a resumed run sees the same data.
+        persistent_workers=False,
         generator=make_generator(seed) if train else None,
         worker_init_fn=seed_worker,
     )

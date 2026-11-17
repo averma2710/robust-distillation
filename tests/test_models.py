@@ -102,3 +102,26 @@ def test_initial_loss_near_ln100(arch):
     with torch.no_grad():
         loss = F.cross_entropy(model(x), y).item()
     assert abs(loss - math.log(100)) < 0.15, f"{arch}: initial loss {loss:.3f}"
+
+
+# 10. GPU timing of the teacher (skipped without CUDA): per-epoch estimate for Kai
+@pytest.mark.network
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a GPU")
+def test_teacher_gpu_timing(real_teacher):
+    import time
+
+    t = real_teacher.cuda().eval()
+    x = torch.rand(128, 3, 32, 32, device="cuda")
+    with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+        for _ in range(3):  # warm-up
+            t(x)
+        torch.cuda.synchronize()
+        n, t0 = 10, time.time()
+        for _ in range(n):
+            t(x)
+        torch.cuda.synchronize()
+    per_batch = (time.time() - t0) / n
+    per_epoch = per_batch * (45000 / 128)
+    print(f"\nteacher fwd (bf16, batch 128): {per_batch*1000:.1f} ms/batch "
+          f"-> ~{per_epoch:.0f} s of teacher time per distillation epoch (45k images)")
+    assert per_batch > 0
