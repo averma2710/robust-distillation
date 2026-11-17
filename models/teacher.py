@@ -22,6 +22,19 @@ def load_dinov2(name: str = DINOV2_MODEL) -> nn.Module:
     return torch.hub.load(DINOV2_REPO, name)
 
 
+class FakeBackbone(nn.Module):
+    """Tiny offline stand-in for DINOv2, ONLY for smoke tests (--fake-teacher).
+    Maps (B, 3, 224, 224) -> (B, 768) with a fixed random projection of 8x8 pooled pixels."""
+
+    def __init__(self, embed_dim: int = EMBED_DIM):
+        super().__init__()
+        self.pool = nn.AdaptiveAvgPool2d(8)
+        self.proj = nn.Linear(3 * 8 * 8, embed_dim)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.proj(self.pool(x).flatten(1))
+
+
 class DINOv2Teacher(nn.Module):
     """backbone: any module mapping (B, 3, H, W) normalized images to (B, embed_dim)
     CLS features. Defaults to DINOv2 ViT-B/14 from torch.hub; tests pass a small
