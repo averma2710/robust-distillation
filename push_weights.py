@@ -12,6 +12,7 @@ Layout on the Hub mirrors runs/:
   index.json                 one entry per run: settings, results, code commit, weights sha256
   <run_name>/weights.pt      fp16 state_dict (teacher: head only)
   <run_name>/config.json     every training argument, git commit, split hash
+                             (absolute paths shortened, so no usernames / folder layout go public)
   <run_name>/metrics.json    val / test / CIFAR-100-C results
   <run_name>/README.md       what the run is, its results and where it came from (generated)
 
@@ -70,6 +71,19 @@ def teacher_run_name(cfg: dict) -> Optional[str]:
     """runs/<teacher_run>/weights.pt -> <teacher_run>."""
     path = cfg.get("teacher_head")
     return os.path.basename(os.path.dirname(os.path.normpath(path))) if path else None
+
+
+def public_config(cfg: dict) -> dict:
+    """config.json as uploaded: absolute paths (which can contain usernames, e.g.
+    /home/<user>/...) are cut down to their last part. The teacher head keeps its run folder,
+    so it still says which teacher was used."""
+    out = {}
+    for k, v in cfg.items():
+        if isinstance(v, str) and os.path.isabs(v):
+            v = "…/" + (f"{teacher_run_name(cfg)}/{os.path.basename(v)}" if k == "teacher_head"
+                        else os.path.basename(os.path.normpath(v)))
+        out[k] = v
+    return out
 
 
 def run_entry(run_dir: str) -> dict:
@@ -247,7 +261,8 @@ def push(hub, runs_dir: str, only=None, dry_run=False, private=False, code_url=N
         d = os.path.join(runs_dir, n)
         index["runs"][n] = entries[n]
         files.update({f"{n}/{WEIGHTS}": os.path.join(d, WEIGHTS),
-                      f"{n}/{CONFIG}": os.path.join(d, CONFIG),
+                      f"{n}/{CONFIG}": (json.dumps(public_config(read_json(os.path.join(d, CONFIG))),
+                                                   indent=2) + "\n").encode(),
                       f"{n}/{METRICS}": os.path.join(d, METRICS),
                       f"{n}/{CARD}": run_card(entries[n], hub.repo_id, code_url).encode()})
     files[INDEX] = (json.dumps(index, indent=2, sort_keys=True) + "\n").encode()

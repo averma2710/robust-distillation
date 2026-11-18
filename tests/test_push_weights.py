@@ -111,6 +111,27 @@ def test_cards_say_what_the_run_is_and_where_it_came_from(runs):
     assert sum(line.startswith("| [`") for line in table.splitlines()) == 3  # one row per run
 
 
+def test_uploaded_config_has_no_absolute_paths(tmp_path):
+    r = str(tmp_path / "runs")
+    home = "/home/someuser/project"
+    d = make_run(r, "resnet18_distill_w1.0_f1.0_e200_a0.5_T4.0_s0", mode="distill",
+                 teacher_head=f"{home}/runs/teacher_normal_w1.0_f1.0_e30_s0/weights.pt",
+                 run_dir=f"{home}/runs/resnet18_distill_w1.0_f1.0_e200_a0.5_T4.0_s0", data_dir="./data")
+    cfg_path = os.path.join(d, CONFIG)
+    json.dump({**json.load(open(cfg_path)), "runs_dir": f"{home}/runs"}, open(cfg_path, "w"))
+    hub = FakeHub()
+    pw.push(hub, r)
+    raw = hub.files["resnet18_distill_w1.0_f1.0_e200_a0.5_T4.0_s0/config.json"].decode()
+    assert "someuser" not in raw and "/home" not in raw
+    cfg = json.loads(raw)
+    assert cfg["teacher_head"] == "…/teacher_normal_w1.0_f1.0_e30_s0/weights.pt"
+    assert cfg["run_dir"] == "…/resnet18_distill_w1.0_f1.0_e200_a0.5_T4.0_s0"
+    assert cfg["data_dir"] == "./data" and cfg["arch"] == "resnet18"  # relative paths, other keys kept
+    # the local file is not modified
+    local = json.load(open(os.path.join(r, "resnet18_distill_w1.0_f1.0_e200_a0.5_T4.0_s0", CONFIG)))
+    assert local["runs_dir"] == f"{home}/runs"
+
+
 def test_dirty_code_is_labelled(tmp_path):
     r = str(tmp_path / "runs")
     make_run(r, "resnet18_normal_w1.0_f1.0_e200_s0", dirty=True)
