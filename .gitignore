@@ -15,7 +15,8 @@ checkpoints/
 wandb/
 # runs/<name>/{config.json, log.jsonl, metrics.json, preds.npz} ARE committed.
 runs/smoke/
-runs/.cache/   # huggingface_hub download metadata (push_weights.py pull)
+runs/.cache/   
+# huggingface_hub download metadata (push_weights.py pull)
 *.tmp
 
 # Python & macOS
