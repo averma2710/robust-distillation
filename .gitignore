@@ -5,9 +5,8 @@ data/
 *.npy
 
 # Model Checkpoints & Logs
-# *.pt covers runs/*/checkpoint.pt (never committed), runs/*/weights.pt (until the
-# team picks git / LFS / Releases for the main-run weights; then `git add -f`) and
-# the cached teacher features in data/features/.
+# *.pt covers runs/*/checkpoint.pt (never committed), runs/*/weights.pt (stored on
+# Hugging Face, see push_weights.py) and the cached teacher features in data/features/.
 checkpoints/
 *.pt
 *.pt.tmp
@@ -16,6 +15,7 @@ checkpoints/
 wandb/
 # runs/<name>/{config.json, log.jsonl, metrics.json, preds.npz} ARE committed.
 runs/smoke/
+runs/.cache/   # huggingface_hub download metadata (push_weights.py pull)
 *.tmp
 
 # Python & macOS

@@ -75,12 +75,30 @@ Useful flags: `--epochs`, `--lr`, `--batch-size` and the rest of the recipe
 | `log.jsonl` | train loss and val accuracy per epoch | yes |
 | `metrics.json` | val / test accuracy, CIFAR-100-C mean (15 main), per corruption / severity, extra-4 mean | yes |
 | `preds.npz` | int16 predicted labels: `clean`, `<corruption>_s<1-5>` (19 corruptions), plus `labels`, `labels_c` | yes |
-| `weights.pt` | fp16 `state_dict` (~22 MB per student; teacher: head only) | main runs only, see below |
+| `weights.pt` | fp16 `state_dict` (~22 MB per student; teacher: head only) | no, on Hugging Face (below) |
 | `checkpoint.pt` | full resume state; deleted when a run finishes | never |
 
 Analysis should read `preds.npz` and `metrics.json` only, so nothing needs retraining.
-Weight storage for the 12 main runs (plain git, Git LFS or GitHub Releases) is
-still to be agreed; until then `*.pt` is gitignored.
+
+### Weights on Hugging Face
+
+`weights.pt` files stay out of git (`*.pt` is gitignored) and go to the team's
+Hugging Face Hub model repo instead, in the same `<run_name>/` folders.
+
+```bash
+pip install huggingface_hub && hf auth login      # once per machine (or export HF_TOKEN=...)
+export HF_REPO=<org>/<repo>
+
+python push_weights.py push --dry-run             # list what would be uploaded
+python push_weights.py push                       # after each stage; already-uploaded runs are skipped
+python push_weights.py pull [--run NAME ...]      # download into runs/ (sha256-checked)
+```
+
+Only finished runs are pushed, never `runs/smoke/` or `--fake-data` / `--fake-teacher`
+runs. Each run gets a generated README saying what it is (model, normal or distilled
+and from which teacher, alpha/T, epochs, data fraction, seed), its results, the git
+commit it was trained from (flagged if the code had uncommitted changes) and the
+sha256 of its weights. The repo's front page has a table of every run.
 
 ## Reproducibility
 
