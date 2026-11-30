@@ -100,6 +100,47 @@ and from which teacher, alpha/T, epochs, data fraction, seed), its results, the 
 commit it was trained from (flagged if the code had uncommitted changes) and the
 sha256 of its weights. The repo's front page has a table of every run.
 
+## Analysis (figures and tables for the report)
+
+```bash
+python analyze.py                 # reads runs/, writes results/{figures,tables,summary.json}
+python analyze.py --demo          # synthetic runs -> results_demo/ (preview only, NOT real results)
+```
+
+Reads only `config.json`, `metrics.json`, `log.jsonl`, `preds.npz` and
+`runs/tuning_summary.json`: no GPU or datasets needed. Partial results work, and figures
+whose runs are missing are skipped. Effective robustness (ER) = CIFAR-100-C accuracy minus
+the prediction of the architecture's probit trend line, which is fitted on all its normal
+runs (7 trend + 3 main). ER is averaged over the 3 seeds and shown with ± std; the only intervals are the
+trend-line bands in fig1b/c (standard least-squares formulas, t with n-2 df).
+
+| Output | Shows |
+|---|---|
+| `fig1a/b/c_effective_robustness_*` | clean vs CIFAR-100-C on probit axes per architecture, three versions: line only / + confidence band / + confidence and prediction bands |
+| `fig2_effective_robustness_bars` | ER of normal vs KD students (mean over 3 seeds), the headline comparison |
+| `fig3_per_corruption_er` | KD ER per corruption (mean of 3 seeds, bars like fig2), grouped by family; each corruption uses its own line from figA1; poor fits marked † |
+| `fig4_accuracy_vs_severity` | accuracy and accuracy retained vs severity, teacher and all students |
+| `figA1-A3` | per-corruption fits (line only, no bands), training curves, KD tuning grid (appendix) |
+| `table1_main_results` | clean / C accuracy and ER per model (CSV + LaTeX) |
+| `table2_er_tests` | ER of KD, ER gain from KD, ViT minus ResNet gain (seed-averaged) |
+| `table3_per_corruption` | per corruption: fit R², accuracy gain, ER, ER gain |
+
+Options: `--poor-fit-r2 0.8`, `--formats pdf png`, `--only <fig names>`.
+
+### Notes on the trend line
+
+- **Confidence band** (fig1b/c): where the *average* trend line could lie, from the uncertainty
+  in its slope and intercept. **Prediction band** (fig1c, lighter): where a *single new*
+  normally trained model would land, so it also includes how much models scatter around the line.
+  A KD student outside the prediction band is a stronger claim than one above the confidence band.
+- Each line is fitted on 10 models per architecture (the 3 default-recipe seeds count as 3
+  near-identical points). Effective robustness is averaged over seeds and reported as mean ± std,
+  as in the KD literature; ± reflects seed variation only, not the line's uncertainty (see fig1b).
+- The 300-epoch trend run should keep the KD students inside the fitted range (solid line).
+  The teacher sits far beyond it (dashed), so its effective robustness is shown for reference only.
+- Per-corruption results are descriptive, since many comparisons are made at once. With 3 seeds and 10 trend
+  points, small differences should be read with care.
+
 ## Reproducibility
 
 - `--seed` sets `random`, `numpy` and `torch` (CPU + CUDA) and the DataLoader
@@ -116,6 +157,7 @@ datasets/   CIFAR-100 (45k/5k/10k) and CIFAR-100-C loaders
 models/     ResNet-18 (CIFAR), small ViT, frozen DINOv2 teacher + linear head
 train.py    training (normal / distill / teacher head), run folders, resume
 eval.py     clean + CIFAR-100-C evaluation -> preds.npz, metrics.json
+analyze.py  report figures / tables from finished runs (analysis/)
 engine.py   training step and prediction loop
 utils/      Mixup/CutMix, losses, optimizers and recipes, seeding, run I/O
 tests/      smoke tests (pytest)
