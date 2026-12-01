@@ -25,3 +25,6 @@ __pycache__/
 .venv/
 venv/
 .DS_Store
+
+# analyze.py --demo output (synthetic, not real results)
+results_demo/
