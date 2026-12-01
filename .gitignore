@@ -28,3 +28,12 @@ venv/
 
 # analyze.py --demo output (synthetic, not real results)
 results_demo/
+
+# Secrets: tokens and keys must never be committed (e.g. an HF_TOKEN in .env)
+.env
+.env.*
+!.env.example
+.git-credentials
+.netrc
+*.pem
+*.key

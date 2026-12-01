@@ -1,0 +1,47 @@
+{
+  "arch": "resnet18",
+  "best_epoch": 194,
+  "best_val_acc": 0.7244,
+  "cifar100c_mean": 0.4600813333333334,
+  "cifar100c_per_corruption": {
+    "brightness": 0.65852,
+    "contrast": 0.5076799999999999,
+    "defocus_blur": 0.5567799999999999,
+    "elastic_transform": 0.58018,
+    "fog": 0.5825,
+    "frost": 0.51036,
+    "gaussian_noise": 0.12543999999999997,
+    "glass_blur": 0.4184,
+    "impulse_noise": 0.28715999999999997,
+    "jpeg_compression": 0.45992,
+    "motion_blur": 0.5198,
+    "pixelate": 0.4021,
+    "shot_noise": 0.19914,
+    "snow": 0.5807599999999999,
+    "zoom_blur": 0.5124799999999999
+  },
+  "cifar100c_per_severity": {
+    "1": 0.6037666666666667,
+    "2": 0.52938,
+    "3": 0.46664,
+    "4": 0.3933933333333333,
+    "5": 0.3072266666666667
+  },
+  "epochs_completed": 200,
+  "extra_mean": 0.47512499999999996,
+  "extra_per_corruption": {
+    "gaussian_blur": 0.48175999999999997,
+    "saturate": 0.5351199999999999,
+    "spatter": 0.66936,
+    "speckle_noise": 0.21426000000000003
+  },
+  "mode": "normal",
+  "params": 11220132,
+  "run_name": "resnet18_normal_w1.0_f0.5_e200_s0",
+  "seed": 0,
+  "steps": 35000,
+  "test_acc": 0.7111,
+  "train_finished": true,
+  "train_hours": 0.272,
+  "val_acc": 0.7236
+}

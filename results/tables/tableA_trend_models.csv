@@ -1,0 +1,21 @@
+run,arch,role,variant,seed,clean,c_mean
+resnet18_normal_w1.0_f1.0_e200_s0,resnet18,main,default,0,0.7875,0.5193026666666666
+resnet18_normal_w1.0_f1.0_e200_s1,resnet18,main,default,1,0.7894,0.5204146666666667
+resnet18_normal_w1.0_f1.0_e200_s2,resnet18,main,default,2,0.7856,0.5169146666666666
+resnet18_normal_w1.0_f1.0_e100_s0,resnet18,trend,100 ep,0,0.7773,0.5160613333333333
+resnet18_normal_w1.0_f1.0_e300_s0,resnet18,trend,300 ep,0,0.795,0.5244400000000001
+resnet18_normal_w1.0_f1.0_e50_s0,resnet18,trend,50 ep,0,0.7439,0.49154133333333333
+resnet18_normal_w1.0_f0.25_e200_s0,resnet18,trend,data 0.25,0,0.5866,0.3799106666666667
+resnet18_normal_w1.0_f0.5_e200_s0,resnet18,trend,data 0.5,0,0.7111,0.4600813333333334
+resnet18_normal_w0.25_f1.0_e200_s0,resnet18,trend,width 0.25,0,0.6907,0.45908666666666664
+resnet18_normal_w0.5_f1.0_e200_s0,resnet18,trend,width 0.5,0,0.7536,0.4892040000000001
+vit_small_normal_w1.0_f1.0_e200_s0,vit_small,main,default,0,0.5135,0.3892133333333333
+vit_small_normal_w1.0_f1.0_e200_s1,vit_small,main,default,1,0.4983,0.37192
+vit_small_normal_w1.0_f1.0_e200_s2,vit_small,main,default,2,0.5123,0.3870053333333333
+vit_small_normal_w1.0_f1.0_e100_s0,vit_small,trend,100 ep,0,0.4189,0.324916
+vit_small_normal_w1.0_f1.0_e300_s0,vit_small,trend,300 ep,0,0.546,0.4079306666666666
+vit_small_normal_w1.0_f1.0_e50_s0,vit_small,trend,50 ep,0,0.357,0.2792853333333333
+vit_small_normal_w1.0_f0.25_e200_s0,vit_small,trend,data 0.25,0,0.2666,0.21872800000000003
+vit_small_normal_w1.0_f0.5_e200_s0,vit_small,trend,data 0.5,0,0.3562,0.276992
+vit_small_normal_w0.25_f1.0_e200_s0,vit_small,trend,width 0.25,0,0.6189,0.44773066666666667
+vit_small_normal_w0.5_f1.0_e200_s0,vit_small,trend,width 0.5,0,0.6209,0.44101866666666667

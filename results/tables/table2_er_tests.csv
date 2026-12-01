@@ -1,0 +1,8 @@
+quantity,mean,std_over_seeds
+ER of ResNet-18 KD,0.0014687768086631599,0.0011348692208657534
+"ER gain from KD, ResNet-18 (KD − normal)",0.0029903172155301876,
+ER of ViT-S KD,0.013440102777289778,0.0009849778922765792
+"ER gain from KD, ViT-S (KD − normal)",0.007605472210267693,
+ViT-S gain − ResNet-18 gain,0.004615154994737506,
+Teacher ER vs ResNet-18 line (extrapolated),0.07617950432071874,
+Teacher ER vs ViT-S line (extrapolated),-0.003549284024049415,

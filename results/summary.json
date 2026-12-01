@@ -1,0 +1,92 @@
+{
+  "kd_setting": {
+    "alpha": 0.5,
+    "T": 2.0
+  },
+  "n_runs": {
+    "teacher": 1,
+    "main": 6,
+    "distill": 6,
+    "trend": 14,
+    "tune": 3
+  },
+  "skipped_runs": [],
+  "poor_fit_r2_threshold": 0.8,
+  "archs": {
+    "resnet18": {
+      "fit": {
+        "slope": 0.5964715934685902,
+        "intercept": -0.4247030705788272,
+        "r2": 0.989145175740674,
+        "n": 10
+      },
+      "er_normal": {
+        "mean": -0.001521540406867028,
+        "std": 0.0004183543239813111,
+        "clean": 0.7875,
+        "c_mean": 0.5188773333333333
+      },
+      "er_distill": {
+        "mean": 0.0014687768086631599,
+        "std": 0.0011348692208657534,
+        "clean": 0.8153666666666667,
+        "c_mean": 0.5455977777777777
+      },
+      "er_teacher": {
+        "mean": 0.07617950432071874,
+        "std": 0.0,
+        "clean": 0.9019,
+        "c_mean": 0.7115866666666668
+      },
+      "er_gain_from_kd": {
+        "mean": 0.0029903172155301876
+      },
+      "poor_fit_corruptions": [
+        "gaussian_noise",
+        "shot_noise",
+        "impulse_noise",
+        "pixelate"
+      ]
+    },
+    "vit_small": {
+      "fit": {
+        "slope": 0.6933547997709532,
+        "intercept": -0.3276771298021014,
+        "r2": 0.9924552320588818,
+        "n": 10
+      },
+      "er_normal": {
+        "mean": 0.005834630567022085,
+        "std": 0.003855038877230201,
+        "clean": 0.5080333333333333,
+        "c_mean": 0.3827128888888889
+      },
+      "er_distill": {
+        "mean": 0.013440102777289778,
+        "std": 0.0009849778922765792,
+        "clean": 0.5488666666666666,
+        "c_mean": 0.41772533333333334
+      },
+      "er_teacher": {
+        "mean": -0.003549284024049415,
+        "std": 0.0,
+        "clean": 0.9019,
+        "c_mean": 0.7115866666666668
+      },
+      "er_gain_from_kd": {
+        "mean": 0.007605472210267693
+      },
+      "poor_fit_corruptions": [
+        "gaussian_noise",
+        "shot_noise"
+      ]
+    }
+  },
+  "teacher": {
+    "clean": 0.9019,
+    "c_mean": 0.7115866666666668
+  },
+  "vit_minus_resnet_er_gain": {
+    "mean": 0.004615154994737506
+  }
+}

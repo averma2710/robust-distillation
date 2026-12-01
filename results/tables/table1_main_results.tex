@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Model & Seeds & Clean acc. (\%) & CIFAR-100-C acc. (\%) & ER (pp) \\
+\midrule
+DINOv2 ViT-B/14 teacher & 1 & 90.2 & 71.2 & – \\
+ResNet-18 normal & 3 & 78.8 $\pm$ 0.2 & 51.9 $\pm$ 0.2 & -0.15 $\pm$ 0.04 \\
+ResNet-18 KD & 3 & 81.5 $\pm$ 0.1 & 54.6 $\pm$ 0.2 & +0.15 $\pm$ 0.11 \\
+ViT-S normal & 3 & 50.8 $\pm$ 0.8 & 38.3 $\pm$ 0.9 & +0.58 $\pm$ 0.39 \\
+ViT-S KD & 3 & 54.9 $\pm$ 2.5 & 41.8 $\pm$ 1.8 & +1.34 $\pm$ 0.10 \\
+\bottomrule
+\end{tabular}
+\caption{Clean and CIFAR-100-C accuracy (mean $\pm$ std over seeds) and effective robustness (ER, mean $\pm$ std over seeds) against each architecture's probit trend line of from-scratch models.}
+\label{tab:main}
+\end{table}

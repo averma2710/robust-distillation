@@ -1,0 +1,47 @@
+{
+  "arch": "teacher",
+  "best_epoch": 19,
+  "best_val_acc": 0.9074,
+  "cifar100c_mean": 0.7115866666666668,
+  "cifar100c_per_corruption": {
+    "brightness": 0.8835599999999999,
+    "contrast": 0.86556,
+    "defocus_blur": 0.8126,
+    "elastic_transform": 0.66032,
+    "fog": 0.7605000000000001,
+    "frost": 0.7758800000000001,
+    "gaussian_noise": 0.53212,
+    "glass_blur": 0.35178000000000004,
+    "impulse_noise": 0.7538199999999999,
+    "jpeg_compression": 0.69182,
+    "motion_blur": 0.72512,
+    "pixelate": 0.72688,
+    "shot_noise": 0.59538,
+    "snow": 0.76616,
+    "zoom_blur": 0.7723000000000001
+  },
+  "cifar100c_per_severity": {
+    "1": 0.8173733333333332,
+    "2": 0.7770399999999998,
+    "3": 0.7294466666666666,
+    "4": 0.6646666666666667,
+    "5": 0.5694066666666667
+  },
+  "epochs_completed": 30,
+  "extra_mean": 0.7649549999999999,
+  "extra_per_corruption": {
+    "gaussian_blur": 0.78472,
+    "saturate": 0.84168,
+    "spatter": 0.8263999999999999,
+    "speckle_noise": 0.60702
+  },
+  "mode": "normal",
+  "params": 76900,
+  "run_name": "teacher_normal_w1.0_f1.0_e30_s0",
+  "seed": 0,
+  "steps": 2610,
+  "test_acc": 0.9019,
+  "train_finished": true,
+  "train_hours": 0.004,
+  "val_acc": 0.906
+}
