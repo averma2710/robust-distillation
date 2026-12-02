@@ -5,7 +5,7 @@ Example usage:
   python run_experiments.py --smoke [--fake-teacher]
   python run_experiments.py --stage teacher
   python run_experiments.py --stage tune
-  python run_experiments.py --stage main
+  python run_experiments.py --stage main [--arch resnet18|vit_small]
   python run_experiments.py --stage trend [--arch resnet18|vit_small]
 
 Any flag not recognised here is passed straight through to train.py.
@@ -119,7 +119,8 @@ def teacher_head_path(common_flags):
 def require_teacher_head(common_flags):
     head = teacher_head_path(common_flags)
     if not os.path.exists(head):
-        raise SystemExit(f"Teacher head not found at {head}. Run --stage teacher first.")
+        raise SystemExit(f"Teacher head not found at {head}. Run --stage teacher first, or copy "
+                         f"an existing teacher weights.pt to that path to reuse it.")
     return head
 
 
@@ -172,16 +173,19 @@ def stage_tune(common_flags):
     print(f"Winner: alpha={winner['alpha']} T={winner['T']}  -> {path}")
 
 
-def stage_main(common_flags):
+def stage_main(common_flags, archs=None):
     head = require_teacher_head(common_flags)
     path = tuning_summary_path(common_flags)
     if not os.path.exists(path):
-        raise SystemExit(f"{path} not found. Run --stage tune first.")
+        raise SystemExit(f"{path} not found. Run --stage tune first, or copy an existing "
+                         f"tuning_summary.json into this runs folder to reuse its alpha and T.")
     best = io.read_json(path)
     alpha, T = best["best_alpha"], best["best_T"]
     print(f"Using alpha={alpha}, T={T} from {path}")
 
     for arch in ("resnet18", "vit_small"):
+        if archs and arch not in archs:
+            continue
         for seed in SEEDS:
             run_one(["--arch", arch, "--mode", "normal", "--seed", str(seed)] + list(common_flags),
                     f"main: {arch} normal s{seed}")
@@ -235,7 +239,7 @@ def parse_cli(argv=None):
     p.add_argument("--smoke", action="store_true", help="stage 0: run all 5 pipelines quickly")
     p.add_argument("--stage", choices=["teacher", "tune", "main", "trend"])
     p.add_argument("--arch", choices=list(TREND_VARIANTS),
-                   help="trend stage only: run just this architecture")
+                   help="main and trend stages only: run just this architecture")
     p.add_argument("--fake-teacher", action="store_true", help="smoke only: tiny random backbone")
     p.add_argument("--data-dir", default="./data")
     p.add_argument("--runs-dir", default=None)
@@ -245,8 +249,8 @@ def parse_cli(argv=None):
         p.error("give exactly one of --smoke or --stage <teacher|tune|main|trend>")
     if args.fake_teacher and not args.smoke:
         p.error("--fake-teacher only applies to --smoke")
-    if args.arch and args.stage != "trend":
-        p.error("--arch only applies to --stage trend")
+    if args.arch and args.stage not in ("main", "trend"):
+        p.error("--arch only applies to --stage main and --stage trend")
     return args, passthrough
 
 
@@ -262,10 +266,13 @@ def main(argv=None):
         stage_smoke(common, args.data_dir, fake_teacher=args.fake_teacher)
         return
     ensure_cifar_c(args.data_dir, args.cifar_c_dir)
+    archs = [args.arch] if args.arch else None
     if args.stage == "trend":
-        stage_trend(common, archs=[args.arch] if args.arch else None)
+        stage_trend(common, archs=archs)
+    elif args.stage == "main":
+        stage_main(common, archs=archs)
     else:
-        {"teacher": stage_teacher, "tune": stage_tune, "main": stage_main}[args.stage](common)
+        {"teacher": stage_teacher, "tune": stage_tune}[args.stage](common)
 
 
 if __name__ == "__main__":
