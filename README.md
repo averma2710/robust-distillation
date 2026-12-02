@@ -107,7 +107,6 @@ python analyze.py                 # reads runs/, writes results/{figures,tables,
 python analyze.py --demo          # synthetic runs -> results_demo/ (preview only, NOT real results)
 # ResNet-18 from runs/, ViT-S from its rerun folder at lr 2.5e-4:
 python analyze.py --runs-dir runs runs_vit_lr2.5e-4 --lr vit_small=2.5e-4
-python vit_lr_plots.py --runs-dir runs runs_vit_lr2.5e-4   # ViT-S training plots -> results_vit_lr/
 ```
 
 Reads only `config.json`, `metrics.json`, `log.jsonl`, `preds.npz` and
