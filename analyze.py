@@ -45,11 +45,12 @@ def print_summary(s):
     for arch, d in s["archs"].items():
         f = d["fit"]
         print(f"\n{ARCH_LABEL[arch]}: trend fit n={f['n']}  R^2={f['r2']:.3f}")
-        for g in ("normal", "distill", "teacher"):
+        for g in ("normal", "distill", "distill_trend", "distill_in_range", "teacher"):
             e = d.get(f"er_{g}")
             if e:
-                print(f"   ER {g:8s} {pp(e['mean'])} ± {100 * e['std']:.2f}   "
-                      f"(clean {100 * e['clean']:.1f}%, C {100 * e['c_mean']:.1f}%)")
+                print(f"   ER {g:16s} {pp(e['mean'])} ± {100 * e['std']:.2f}   "
+                      f"(n={e['n']}, clean {100 * e['clean']:.1f}%, C {100 * e['c_mean']:.1f}%)"
+                      + ("  [extrapolated]" if e["extrapolated"] else ""))
         if "er_gain_from_kd" in d:
             g = d["er_gain_from_kd"]
             print(f"   ER gain from KD  {pp(g['mean'])}")

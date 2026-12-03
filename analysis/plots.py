@@ -3,7 +3,8 @@ or None when the runs it needs are missing.
 
 Encoding, kept the same in every figure:
   colour  = architecture (ResNet-18 blue, ViT-S orange, teacher grey)
-  marker  = trend model (small hollow circle) / normal (hollow square) / KD (filled diamond)
+  marker  = trend model (small hollow circle) / normal (hollow square) / KD (filled diamond) /
+            KD variant with fewer epochs or less data (hollow diamond)
   line    = normal dashed, KD solid
 """
 
@@ -89,8 +90,9 @@ def _scatter_panel(ax, rs, res, arch, metric, bands=("ci",), show_teacher=True, 
     fit = res.fits[metric][arch]
     pts = rs.fit_runs(arch)
     trend, main, kd = rs.select(arch, "trend"), rs.select(arch, "main"), rs.select(arch, "distill")
+    kd_var = rs.select(arch, "distill_trend")
     teacher = rs.teacher if show_teacher else None
-    shown = pts + kd + ([teacher] if teacher else [])
+    shown = pts + kd + kd_var + ([teacher] if teacher else [])
     if lims is None:
         lims = (*_limits([r.clean for r in shown]), *_limits([r.acc(metric) for r in shown]))
     xlo, xhi, ylo, yhi = lims
@@ -112,6 +114,9 @@ def _scatter_panel(ax, rs, res, arch, metric, bands=("ci",), show_teacher=True, 
                s=ms * 1.3, marker="s", facecolor="white", edgecolor=c, lw=1.2, zorder=4)
     ax.scatter(probit([r.clean for r in kd]), probit([r.acc(metric) for r in kd]),
                s=ms * 1.6, marker="D", facecolor=c, edgecolor="white", lw=0.8, zorder=5)
+    if kd_var:
+        ax.scatter(probit([r.clean for r in kd_var]), probit([r.acc(metric) for r in kd_var]),
+                   s=ms * 1.4, marker="D", facecolor="white", edgecolor=c, lw=1.2, zorder=5)
     if teacher:
         ax.scatter(probit(teacher.clean), probit(teacher.acc(metric)), s=ms * 4, marker="*",
                    facecolor=COLOR["teacher"], edgecolor="white", lw=0.6, zorder=5)
@@ -136,12 +141,20 @@ def fig_er_scatter(rs: RunSet, res: Results, bands=("ci",)):
         if kd is not None:
             ax.text(0.97, 0.04, f"KD effective robustness {pct(kd.mean):+.1f} pp",
                     transform=ax.transAxes, ha="right", va="bottom", fontsize=7, color=INK2)
+        in_range = res.er["overall"][arch].get("distill_in_range")
+        if in_range is not None:
+            ax.text(0.97, 0.11, f"KD inside the trend range {pct(in_range.mean):+.1f} pp "
+                                f"(n={len(in_range.values)})",
+                    transform=ax.transAxes, ha="right", va="bottom", fontsize=7, color=INK2)
         ax.set_xlabel("Clean CIFAR-100 test accuracy (%, probit scale)")
     axes[0][0].set_ylabel("CIFAR-100-C accuracy (%, probit scale)")
     handles = [
         Line2D([], [], ls="", marker="o", mfc="white", mec=INK2, label="trend models (normal)"),
         Line2D([], [], ls="", marker="s", mfc="white", mec=INK2, label="normal, default recipe"),
         Line2D([], [], ls="", marker="D", mfc=INK2, mec="white", label="KD students"),
+        *([Line2D([], [], ls="", marker="D", mfc="white", mec=INK2,
+                  label="KD, fewer epochs / less data")]
+          if any(rs.select(a, "distill_trend") for a in res.archs) else []),
         Line2D([], [], ls="", marker="*", mfc=COLOR["teacher"], mec="white", ms=9,
                label="DINOv2 teacher"),
         Line2D([], [], color=INK2, lw=1.4, label="probit fit (dashed: extrapolated)"),
@@ -372,6 +385,9 @@ def fig_per_corruption_fits(rs: RunSet, res: Results):
     handles += [Line2D([], [], ls="", marker="o", mfc="white", mec=INK2, label="trend models"),
                 Line2D([], [], ls="", marker="s", mfc="white", mec=INK2, label="normal, default"),
                 Line2D([], [], ls="", marker="D", mfc=INK2, mec="white", label="KD students"),
+        *([Line2D([], [], ls="", marker="D", mfc="white", mec=INK2,
+                  label="KD, fewer epochs / less data")]
+          if any(rs.select(a, "distill_trend") for a in res.archs) else []),
                 ]
     if any(res.poor_fit(c, a) for c in CORRUPTIONS for a in res.archs):
         handles.append(Line2D([], [], ls="", label=f"† poor fit ($R^2$ < {res.poor_fit_r2:g})"))

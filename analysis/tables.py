@@ -87,6 +87,10 @@ def er_tests(rs: RunSet, res: Results, out):
         if "distill" in ers:
             g = ers["distill"]
             rows.append([f"ER of {ARCH_LABEL[arch]} KD", g.mean, g.std])
+        if "distill_in_range" in ers:
+            g = ers["distill_in_range"]
+            rows.append([f"ER of {ARCH_LABEL[arch]} KD, runs inside the trend range (n={len(g.values)})",
+                         g.mean, g.std if len(g.values) > 1 else None])
         if arch in res.delta.get("overall", {}):
             d = res.delta["overall"][arch]
             rows.append([f"ER gain from KD, {ARCH_LABEL[arch]} (KD − normal)", d[0], None])
@@ -158,6 +162,21 @@ def trend_tables(rs: RunSet, res: Results, out):
               ["metric", "arch", "slope", "intercept", "r2_probit", "n", "clean_lo", "clean_hi"], fits)
 
 
+def distilled_runs_table(rs: RunSet, res: Results, out):
+    """TA (appendix): every distilled run at the main KD setting, its ER against its
+    architecture's line, and whether its clean accuracy lies inside the trend runs' range."""
+    rows = []
+    for arch in res.archs:
+        fit = res.fits["overall"][arch]
+        for r in rs.select(arch, ("distill", "distill_trend")):
+            er = float(fit.er([r.clean], [r.c_mean])[0])
+            rows.append([r.name, arch, r.role, r.variant, r.seed, r.clean, r.c_mean, er,
+                         int(fit.clean_lo <= r.clean <= fit.clean_hi)])
+    write_csv(os.path.join(out, "tableA_distilled_runs.csv"),
+              ["run", "arch", "role", "variant", "seed", "clean", "c_mean", "er", "inside_trend_range"],
+              rows)
+
+
 def severity_table(rs: RunSet, res: Results, out):
     rows = []
     groups = [("teacher", "teacher", [rs.teacher] if rs.teacher else [])]
@@ -176,7 +195,7 @@ def summary(rs: RunSet, res: Results):
     s = {"lr": dict(rs.lr),
          "kd_setting": {"alpha": rs.kd_setting[0], "T": rs.kd_setting[1]} if rs.kd_setting else None,
          "n_runs": {role: len(rs.select(role=role))
-                    for role in ("teacher", "main", "distill", "trend", "tune")},
+                    for role in ("teacher", "main", "distill", "distill_trend", "trend", "tune")},
          "skipped_runs": [{"run": n, "reason": why} for n, why in rs.skipped],
          "poor_fit_r2_threshold": res.poor_fit_r2,
          "archs": {}}
@@ -184,10 +203,14 @@ def summary(rs: RunSet, res: Results):
         s["teacher"] = {"clean": rs.teacher.clean, "c_mean": rs.teacher.c_mean}
     for arch in res.archs:
         f = res.fits["overall"][arch]
-        d = {"fit": {"slope": f.slope, "intercept": f.intercept, "r2": f.r2, "n": f.n}}
+        d = {"fit": {"slope": f.slope, "intercept": f.intercept, "r2": f.r2, "n": f.n,
+                     "clean_range": [f.clean_lo, f.clean_hi]}}
         for g, e in res.er["overall"][arch].items():
-            d[f"er_{g}"] = {"mean": e.mean, "std": e.std,
-                            "clean": e.clean_mean, "c_mean": e.corrupt_mean}
+            d[f"er_{g}"] = {"mean": e.mean, "std": e.std, "n": len(e.values),
+                            "clean": e.clean_mean, "c_mean": e.corrupt_mean,
+                            # group's mean clean accuracy outside the trend runs' range: its ER
+                            # rests on extending the line beyond its data
+                            "extrapolated": not (f.clean_lo <= e.clean_mean <= f.clean_hi)}
         if arch in res.delta.get("overall", {}):
             dl = res.delta["overall"][arch]
             d["er_gain_from_kd"] = {"mean": dl[0]}
@@ -206,4 +229,5 @@ def write_all(rs, res, out):
         er_tests(rs, res, out)
         per_corruption(rs, res, out)
         trend_tables(rs, res, out)
+        distilled_runs_table(rs, res, out)
         severity_table(rs, res, out)

@@ -15,7 +15,9 @@ METRICS = ("overall",) + CORRUPTIONS
 @dataclass
 class Results:
     fits: Dict[str, Dict[str, LineFit]] = field(default_factory=dict)          # metric -> arch
-    er: Dict[str, Dict[str, Dict[str, GroupER]]] = field(default_factory=dict)  # metric -> arch -> group
+    # metric -> arch -> group; groups: normal, distill, teacher, distill_trend (weaker distilled
+    # variants) and distill_in_range (distilled runs inside the trend runs' clean range)
+    er: Dict[str, Dict[str, Dict[str, GroupER]]] = field(default_factory=dict)
     delta: Dict[str, Dict[str, tuple]] = field(default_factory=dict)  # metric -> arch -> (est, lo, hi, se)
     gap: Dict[str, tuple] = field(default_factory=dict)               # metric -> (est, lo, hi, se)
     agreement: Dict[str, Dict[str, list]] = field(default_factory=dict)  # arch -> mode -> [per-seed]
@@ -41,6 +43,12 @@ def compute(rs: RunSet, poor_fit_r2: float = 0.8, agreement: bool = False) -> Re
         groups_runs = {"normal": rs.select(arch, "main"), "distill": rs.select(arch, "distill")}
         if teacher is not None:
             groups_runs["teacher"] = [teacher]
+        # Weaker distilled variants, and every distilled run whose clean accuracy lies inside
+        # the trend runs' range: the ER of the latter needs no extrapolation of the line.
+        lo, hi = min(r.clean for r in pts), max(r.clean for r in pts)
+        groups_runs["distill_trend"] = rs.select(arch, "distill_trend")
+        groups_runs["distill_in_range"] = [r for r in rs.select(arch, ("distill", "distill_trend"))
+                                           if lo <= r.clean <= hi]
         for metric in METRICS:
             fit = fit_line([r.clean for r in pts], [r.acc(metric) for r in pts])
             res.fits.setdefault(metric, {})[arch] = fit
