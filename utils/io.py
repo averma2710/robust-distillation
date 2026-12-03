@@ -20,17 +20,28 @@ import numpy as np
 import torch
 from torch import nn
 
+from utils.optim import RECIPES
+
 CONFIG, METRICS, LOG = "config.json", "metrics.json", "log.jsonl"
 WEIGHTS, CHECKPOINT, PREDS = "weights.pt", "checkpoint.pt", "preds.npz"
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def run_name(args) -> str:
-    """e.g. resnet18_distill_w1.0_f1.0_e200_a0.5_T4.0_s0"""
+    """e.g. resnet18_distill_w1.0_f1.0_e200_a0.5_T4.0_s0
+
+    A learning rate other than the architecture's default in utils/optim.py adds
+    `_lr<rate>` after the epochs (vit_small_normal_w1.0_f1.0_e200_lr0.00025_s0), so runs
+    that differ only in learning rate never share a folder. Runs at the default rate keep
+    the names they always had. Keep the defaults fixed: change the rate with --lr.
+    """
     parts = [args.arch, args.mode, f"w{args.width}"]
     if args.depth is not None:
         parts.append(f"d{args.depth}")
     parts += [f"f{args.data_frac}", f"e{args.epochs}"]
+    lr = getattr(args, "lr", None)  # None: an args object without a recipe (analysis/synthetic.py)
+    if lr is not None and lr != RECIPES[args.arch]["lr"]:
+        parts.append(f"lr{lr:g}")
     if args.mode == "distill":
         parts += [f"a{args.alpha}", f"T{args.T}"]
     parts.append(f"s{args.seed}")

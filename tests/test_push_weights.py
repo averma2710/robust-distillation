@@ -188,3 +188,29 @@ def test_repo_is_required(runs, monkeypatch):
     monkeypatch.delenv("HF_REPO", raising=False)
     with pytest.raises(SystemExit):
         pw.main(["push", "--runs-dir", runs])
+
+
+def test_cards_show_the_learning_rate(tmp_path):
+    d = str(tmp_path / "runs")
+    make_run(d, "vit_small_normal_w1.0_f1.0_e200_lr0.00025_s0", arch="vit_small",
+             optimizer="adamw", lr=2.5e-4, weight_decay=0.05, batch_size=128, warmup_epochs=5, drop_path=0.1)
+    hub = FakeHub()
+    pw.push(hub, d)
+    card = hub.files["vit_small_normal_w1.0_f1.0_e200_lr0.00025_s0/README.md"].decode()
+    assert "ADAMW at learning rate 0.00025" in card
+    assert "| 0.00025 |" in hub.files[pw.CARD].decode()
+
+
+def test_runs_pushed_before_the_recipe_get_cards_not_weights(runs):
+    hub = FakeHub()
+    pw.push(hub, runs)
+    index = json.loads(hub.files[pw.INDEX])
+    for e in index["runs"].values():
+        del e["recipe"]  # what an index written before this change looks like
+    hub.files[pw.INDEX] = json.dumps(index).encode()
+
+    result = pw.push(hub, runs)
+    assert result["pushed"] == [] and len(result["relabelled"]) == 3
+    assert not any(p.endswith(WEIGHTS) for p in hub.commits[-1]["paths"])
+    assert all("recipe" in e for e in json.loads(hub.files[pw.INDEX])["runs"].values())
+    assert pw.push(hub, runs)["pushed"] == []

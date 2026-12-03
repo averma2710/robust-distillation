@@ -17,7 +17,8 @@ out-of-distribution corruption robustness to students of a different architectur
 Run `run_experiments.py` from the repo root. 
 
 All runs write to `runs/<run_name>/` with
-`<arch>_<mode>_w<width>_f<data_frac>_e<epochs>[_a<alpha>_T<T>]_s<seed>`.
+`<arch>_<mode>_w<width>_f<data_frac>_e<epochs>[_lr<lr>][_a<alpha>_T<T>]_s<seed>`.
+`_lr<lr>` appears only when `--lr` differs from the architecture's default in `utils/optim.py`.
 Every stage is safe to re-run: finished runs are skipped, interrupted runs resume from
 `checkpoint.pt`, and `--overwrite` forces a retrain. See "If something fails" below.
 

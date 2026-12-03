@@ -21,6 +21,7 @@ import numpy as np
 import train
 from datasets.cifar_c import ALL_CORRUPTIONS, ensure_cifar100c_downloaded
 from utils import io
+from utils.optim import RECIPES
 
 SEEDS = [0, 1, 2]
 TUNE_ALPHAS = [0.5, 0.9]
@@ -111,8 +112,11 @@ def stage_smoke(common_flags, data_dir, fake_teacher=False):
 
 # --------------------------- Main training + tuning ------------------------------------- 
 def teacher_head_path(common_flags):
-    """weights.pt of the seed-0 teacher run, located with the same argv rules as train.main."""
-    argv = ["--arch", "teacher", "--mode", "normal", "--seed", "0"] + list(common_flags)
+    """weights.pt of the seed-0 teacher run, located with the same argv rules as train.main.
+    The teacher's own learning rate goes last, so a student --lr passed through to the
+    main stage doesn't change which teacher run is looked up."""
+    argv = (["--arch", "teacher", "--mode", "normal", "--seed", "0"] + list(common_flags)
+            + ["--lr", str(RECIPES["teacher"]["lr"])])
     return os.path.join(resolve_run_dir(argv), io.WEIGHTS)
 
 

@@ -169,3 +169,19 @@ def test_run_name_pattern():
     assert io.run_name(a) == "resnet18_distill_w1.0_f1.0_e200_a0.5_T4.0_s0"
     b = train.get_args(["--arch", "vit_small", "--width", "0.5", "--data-frac", "0.25", "--seed", "2"])
     assert io.run_name(b) == "vit_small_normal_w0.5_f0.25_e200_s2"
+
+
+def test_run_name_adds_lr_only_when_not_default():
+    default = train.get_args(["--arch", "vit_small", "--lr", "1e-3"])
+    assert io.run_name(default) == "vit_small_normal_w1.0_f1.0_e200_s0"
+    low = train.get_args(["--arch", "vit_small", "--lr", "2.5e-4"])
+    assert io.run_name(low) == "vit_small_normal_w1.0_f1.0_e200_lr0.00025_s0"
+    kd = train.get_args(["--arch", "resnet18", "--mode", "distill", "--fake-teacher", "--lr", "0.05",
+                         "--alpha", "0.5", "--T", "2.0"])
+    assert io.run_name(kd) == "resnet18_distill_w1.0_f1.0_e200_lr0.05_a0.5_T2.0_s0"
+
+
+def test_student_lr_does_not_change_teacher_lookup():
+    import run_experiments as rx
+    path = rx.teacher_head_path(["--runs-dir", "runs", "--lr", "2.5e-4"])
+    assert path == os.path.join("runs", "teacher_normal_w1.0_f1.0_e30_s0", io.WEIGHTS)

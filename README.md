@@ -67,7 +67,7 @@ Useful flags: `--epochs`, `--lr`, `--batch-size` and the rest of the recipe
 
 ## Outputs
 
-`runs/<arch>_<mode>_w<width>_f<data_frac>_e<epochs>[_a<alpha>_T<T>]_s<seed>/`
+`runs/<arch>_<mode>_w<width>_f<data_frac>_e<epochs>[_lr<lr>][_a<alpha>_T<T>]_s<seed>/`
 
 | File | Contents | In git? |
 |---|---|---|
