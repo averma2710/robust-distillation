@@ -67,6 +67,21 @@ ViT-Small distill. Both distill rows use the winning (alpha, T) from stage 2. Re
 distill seed 0 is the same run as the winning stage-2 run, so it is skipped and costs no
 GPU time.
 
+To rerun one student only (for example with a changed recipe), add `--arch`:
+
+    python run_experiments.py --stage main --arch vit_small --runs-dir runs_vit_lr2.5e-4 --lr 2.5e-4
+
+Without `--arch`, both students run, and any recipe flag passed through (such as `--lr`)
+applies to both. A recipe change needs its own `--runs-dir`, because run names don't
+include the learning rate or other recipe settings. That folder needs `tuning_summary.json`
+and the teacher head before this stage runs. Copy them from `runs/` so the existing alpha, T
+and teacher are reused:
+
+    D=runs_vit_lr2.5e-4
+    mkdir -p $D/teacher_normal_w1.0_f1.0_e30_s0
+    cp runs/tuning_summary.json $D/
+    cp runs/teacher_normal_w1.0_f1.0_e30_s0/weights.pt $D/teacher_normal_w1.0_f1.0_e30_s0/
+
 ## Stage 4: trend-line baselines
     python run_experiments.py --stage trend
     python run_experiments.py --stage trend --arch vit_small   # one architecture only
