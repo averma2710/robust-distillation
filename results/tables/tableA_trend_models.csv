@@ -9,13 +9,15 @@ resnet18_normal_w1.0_f0.25_e200_s0,resnet18,trend,data 0.25,0,0.5866,0.379910666
 resnet18_normal_w1.0_f0.5_e200_s0,resnet18,trend,data 0.5,0,0.7111,0.4600813333333334
 resnet18_normal_w0.25_f1.0_e200_s0,resnet18,trend,width 0.25,0,0.6907,0.45908666666666664
 resnet18_normal_w0.5_f1.0_e200_s0,resnet18,trend,width 0.5,0,0.7536,0.4892040000000001
-vit_small_normal_w1.0_f1.0_e200_s0,vit_small,main,default,0,0.5135,0.3892133333333333
-vit_small_normal_w1.0_f1.0_e200_s1,vit_small,main,default,1,0.4983,0.37192
-vit_small_normal_w1.0_f1.0_e200_s2,vit_small,main,default,2,0.5123,0.3870053333333333
-vit_small_normal_w1.0_f1.0_e100_s0,vit_small,trend,100 ep,0,0.4189,0.324916
-vit_small_normal_w1.0_f1.0_e300_s0,vit_small,trend,300 ep,0,0.546,0.4079306666666666
-vit_small_normal_w1.0_f1.0_e50_s0,vit_small,trend,50 ep,0,0.357,0.2792853333333333
-vit_small_normal_w1.0_f0.25_e200_s0,vit_small,trend,data 0.25,0,0.2666,0.21872800000000003
-vit_small_normal_w1.0_f0.5_e200_s0,vit_small,trend,data 0.5,0,0.3562,0.276992
-vit_small_normal_w0.25_f1.0_e200_s0,vit_small,trend,width 0.25,0,0.6189,0.44773066666666667
-vit_small_normal_w0.5_f1.0_e200_s0,vit_small,trend,width 0.5,0,0.6209,0.44101866666666667
+resnet18_normal_w1.5_f1.0_e200_s0,resnet18,trend,width 1.5,0,0.7974,0.5264599999999999
+resnet18_normal_w2.0_f1.0_e200_s0,resnet18,trend,width 2,0,0.802,0.5285920000000001
+vit_small_normal_w1.0_f1.0_e200_lr0.000125_s0,vit_small,main,default,0,0.6413,0.4424293333333333
+vit_small_normal_w1.0_f1.0_e200_lr0.000125_s1,vit_small,main,default,1,0.652,0.44906666666666667
+vit_small_normal_w1.0_f1.0_e200_lr0.000125_s2,vit_small,main,default,2,0.6431,0.44399866666666676
+vit_small_normal_w1.0_f1.0_e100_lr0.000125_s0,vit_small,trend,100 ep,0,0.6121,0.43373199999999995
+vit_small_normal_w1.0_f1.0_e300_lr0.000125_s0,vit_small,trend,300 ep,0,0.6554,0.44773599999999997
+vit_small_normal_w1.0_f1.0_e50_lr0.000125_s0,vit_small,trend,50 ep,0,0.5387,0.39834400000000003
+vit_small_normal_w1.0_f0.25_e200_lr0.000125_s0,vit_small,trend,data 0.25,0,0.4226,0.30612133333333336
+vit_small_normal_w1.0_f0.5_e200_lr0.000125_s0,vit_small,trend,data 0.5,0,0.5361,0.37349866666666665
+vit_small_normal_w0.25_f1.0_e200_lr0.000125_s0,vit_small,trend,width 0.25,0,0.5315,0.38518
+vit_small_normal_w0.5_f1.0_e200_lr0.000125_s0,vit_small,trend,width 0.5,0,0.6244,0.436664

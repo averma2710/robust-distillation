@@ -1,0 +1,47 @@
+{
+  "arch": "vit_small",
+  "best_epoch": 45,
+  "best_val_acc": 0.5314,
+  "cifar100c_mean": 0.39834400000000003,
+  "cifar100c_per_corruption": {
+    "brightness": 0.47408,
+    "contrast": 0.299,
+    "defocus_blur": 0.45380000000000004,
+    "elastic_transform": 0.47994000000000003,
+    "fog": 0.40571999999999997,
+    "frost": 0.39812,
+    "gaussian_noise": 0.25339999999999996,
+    "glass_blur": 0.40675999999999995,
+    "impulse_noise": 0.29508,
+    "jpeg_compression": 0.44028,
+    "motion_blur": 0.42451999999999995,
+    "pixelate": 0.47253999999999996,
+    "shot_noise": 0.30901999999999996,
+    "snow": 0.4293,
+    "zoom_blur": 0.43360000000000004
+  },
+  "cifar100c_per_severity": {
+    "1": 0.4960866666666666,
+    "2": 0.44861999999999996,
+    "3": 0.40196,
+    "4": 0.34702,
+    "5": 0.2980333333333333
+  },
+  "epochs_completed": 50,
+  "extra_mean": 0.389495,
+  "extra_per_corruption": {
+    "gaussian_blur": 0.41647999999999996,
+    "saturate": 0.32866000000000006,
+    "spatter": 0.49693999999999994,
+    "speckle_noise": 0.31589999999999996
+  },
+  "mode": "normal",
+  "params": 10730212,
+  "run_name": "vit_small_normal_w1.0_f1.0_e50_lr0.000125_s0",
+  "seed": 0,
+  "steps": 17550,
+  "test_acc": 0.5387,
+  "train_finished": true,
+  "train_hours": 0.185,
+  "val_acc": 0.5288
+}

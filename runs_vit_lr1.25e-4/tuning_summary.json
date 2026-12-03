@@ -1,0 +1,36 @@
+{
+  "best_T": 2.0,
+  "best_alpha": 0.5,
+  "candidates": [
+    {
+      "T": 2.0,
+      "alpha": 0.5,
+      "extra_mean": 0.5769,
+      "run_name": "resnet18_distill_w1.0_f1.0_e200_a0.5_T2.0_s0",
+      "val_acc": 0.819
+    },
+    {
+      "T": 4.0,
+      "alpha": 0.5,
+      "extra_mean": 0.5736950000000001,
+      "run_name": "resnet18_distill_w1.0_f1.0_e200_a0.5_T4.0_s0",
+      "val_acc": 0.817
+    },
+    {
+      "T": 2.0,
+      "alpha": 0.9,
+      "extra_mean": 0.5610949999999999,
+      "run_name": "resnet18_distill_w1.0_f1.0_e200_a0.9_T2.0_s0",
+      "val_acc": 0.8016
+    },
+    {
+      "T": 4.0,
+      "alpha": 0.9,
+      "extra_mean": 0.557145,
+      "run_name": "resnet18_distill_w1.0_f1.0_e200_a0.9_T4.0_s0",
+      "val_acc": 0.8014
+    }
+  ],
+  "rule": "max final-epoch val_acc; ties within 0.005 broken by extra_mean",
+  "winning_run_name": "resnet18_distill_w1.0_f1.0_e200_a0.5_T2.0_s0"
+}
