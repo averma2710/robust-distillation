@@ -105,13 +105,17 @@ sha256 of its weights. The repo's front page has a table of every run.
 ```bash
 python analyze.py                 # reads runs/, writes results/{figures,tables,summary.json}
 python analyze.py --demo          # synthetic runs -> results_demo/ (preview only, NOT real results)
+# ResNet-18 from runs/, ViT-S from its rerun folder at lr 2.5e-4:
+python analyze.py --runs-dir runs runs_vit_lr2.5e-4 --lr vit_small=2.5e-4
 ```
 
 Reads only `config.json`, `metrics.json`, `log.jsonl`, `preds.npz` and
-`runs/tuning_summary.json`: no GPU or datasets needed. Partial results work, and figures
-whose runs are missing are skipped. Effective robustness (ER) = CIFAR-100-C accuracy minus
-the prediction of the architecture's probit trend line, which is fitted on all its normal
-runs (7 trend + 3 main). ER is averaged over the 3 seeds and shown with ± std; the only intervals are the
+`tuning_summary.json`: no GPU or datasets needed. Several runs folders can be read together.
+One learning rate is analysed per student (`--lr`, else the recipe default); runs at other
+rates are listed as skipped, so two recipes never share a trend line. Partial results work,
+and figures whose runs are missing are skipped. Effective robustness (ER) = CIFAR-100-C
+accuracy minus the prediction of the architecture's probit trend line, which is fitted on
+all its normal runs (trend + 3 main). ER is averaged over the 3 seeds and shown with ± std; the only intervals are the
 trend-line bands in fig1b/c (standard least-squares formulas, t with n-2 df).
 
 | Output | Shows |

@@ -9,12 +9,18 @@ Roles (from config.json + runs/tuning_summary.json, never from the folder name):
 
 The trend line of an architecture is fitted on ALL its normal runs (trend + main),
 as specified in experiment.md. Distilled runs are never part of the fit.
+
+One learning rate per student architecture: the one given to load_runs(lr=...)
+(analyze.py --lr), else the recipe default in utils/optim.py. Runs at any other rate (e.g.
+the first ViT-S runs after a rerun at a lower rate) are left out and listed as skipped, so
+two recipes never end up on the same trend line.
 """
 
 import json
+import math
 import os
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple, Union
 
 from datasets.cifar_c import MAIN_CORRUPTIONS
 from utils.optim import RECIPES
@@ -58,6 +64,7 @@ class Run:
     per_severity: Dict[int, float]
     val_acc: Optional[float]
     extra_mean: Optional[float]
+    lr: Optional[float] = None
     role: str = ""
     variant: str = ""                 # short description for trend runs, e.g. "width 0.25"
     _preds: Optional[dict] = field(default=None, repr=False)
@@ -95,6 +102,7 @@ class RunSet:
     skipped: List[Tuple[str, str]]         # (folder, reason)
     kd_setting: Optional[Tuple[float, float]]
     tuning: Optional[dict]
+    lr: Dict[str, float] = field(default_factory=dict)   # arch -> learning rate analysed
 
     def select(self, arch=None, role=None) -> List[Run]:
         roles = (role,) if isinstance(role, str) else role
@@ -131,47 +139,46 @@ def _variant(cfg) -> str:
     return ", ".join(parts) or "default"
 
 
-def load_runs(runs_dir: str) -> RunSet:
+def chosen_lrs(override: Optional[Dict[str, float]] = None) -> Dict[str, float]:
+    """arch -> learning rate to analyse: override, else the recipe default."""
+    lrs = {a: float(RECIPES[a]["lr"]) for a in STUDENT_ARCHS}
+    lrs.update({a: float(v) for a, v in (override or {}).items()})
+    return lrs
+
+
+def load_runs(runs_dir: Union[str, Sequence[str]], lr: Optional[Dict[str, float]] = None) -> RunSet:
+    """runs_dir: one runs folder or several (e.g. runs/ plus a ViT rerun folder); a run name
+    found in more than one folder is read from the first.
+    lr: optional {arch: learning rate} to analyse instead of the recipe default."""
+    dirs = [runs_dir] if isinstance(runs_dir, str) else list(runs_dir)
+    lrs = chosen_lrs(lr)
     runs, skipped, cfgs = [], [], {}
-    for name in sorted(os.listdir(runs_dir)):
-        path = os.path.join(runs_dir, name)
-        if name == "smoke" or not os.path.isdir(path):
-            continue
-        cfg_p, met_p = os.path.join(path, "config.json"), os.path.join(path, "metrics.json")
-        if not (os.path.exists(cfg_p) and os.path.exists(met_p)):
-            skipped.append((name, "no config.json / metrics.json"))
-            continue
-        with open(cfg_p) as f:
-            cfg = json.load(f)
-        with open(met_p) as f:
-            m = json.load(f)
-        if cfg.get("smoke") or cfg.get("fake_data") or cfg.get("max_steps") is not None:
-            skipped.append((name, "smoke / fake-data / max-steps run"))
-            continue
-        if not m.get("train_finished"):
-            skipped.append((name, "training not finished"))
-            continue
-        if m.get("test_acc") is None or m.get("cifar100c_mean") is None:
-            skipped.append((name, "evaluation missing (re-run the stage to repair it)"))
-            continue
-        runs.append(Run(
-            name=name, path=path, arch=cfg["arch"], mode=cfg["mode"], seed=int(cfg["seed"]),
-            width=float(cfg.get("width", 1.0)), depth=cfg.get("depth"),
-            data_frac=float(cfg.get("data_frac", 1.0)), epochs=int(cfg["epochs"]),
-            alpha=cfg.get("alpha") if cfg["mode"] == "distill" else None,
-            T=cfg.get("T") if cfg["mode"] == "distill" else None,
-            clean=m["test_acc"], c_mean=m["cifar100c_mean"],
-            per_corruption=m["cifar100c_per_corruption"],
-            per_severity={int(k): v for k, v in m["cifar100c_per_severity"].items()},
-            val_acc=m.get("val_acc"), extra_mean=m.get("extra_mean"),
-        ))
-        cfgs[name] = cfg
+    for runs_dir in dirs:
+        for name in sorted(os.listdir(runs_dir)):
+            path = os.path.join(runs_dir, name)
+            if name == "smoke" or not os.path.isdir(path):
+                continue
+            if name in cfgs:
+                continue  # e.g. the teacher head copied into a rerun folder: already read
+            label = name if len(dirs) == 1 else path
+            reason, run, cfg = _read_run(name, path, lrs)
+            if run is None:
+                skipped.append((label, reason))
+                continue
+            runs.append(run)
+            cfgs[name] = cfg
 
     tuning = None
-    tp = os.path.join(runs_dir, "tuning_summary.json")
-    if os.path.exists(tp):
-        with open(tp) as f:
-            tuning = json.load(f)
+    for d in dirs:
+        tp = os.path.join(d, "tuning_summary.json")
+        if os.path.exists(tp):
+            with open(tp) as f:
+                t = json.load(f)
+            if tuning is None:
+                tuning = t
+            elif (t["best_alpha"], t["best_T"]) != (tuning["best_alpha"], tuning["best_T"]):
+                print(f"WARNING: {tp} picks a different (alpha, T) than the first folder; "
+                      f"using alpha={tuning['best_alpha']} T={tuning['best_T']}")
     kd = _kd_setting(runs, cfgs, tuning)
 
     for r in runs:
@@ -184,7 +191,39 @@ def load_runs(runs_dir: str) -> RunSet:
             main = _is_default_recipe(cfg) and kd is not None and (float(r.alpha), float(r.T)) == kd
             r.role = "distill" if main else "tune"
         r.variant = _variant(cfg) if r.arch != "teacher" else ""
-    return RunSet(runs, skipped, kd, tuning)
+    return RunSet(runs, skipped, kd, tuning, lrs)
+
+
+def _read_run(name, path, lrs):
+    """(skip reason, Run, config) for one run folder; Run is None when it is skipped."""
+    cfg_p, met_p = os.path.join(path, "config.json"), os.path.join(path, "metrics.json")
+    if not (os.path.exists(cfg_p) and os.path.exists(met_p)):
+        return "no config.json / metrics.json", None, None
+    with open(cfg_p) as f:
+        cfg = json.load(f)
+    with open(met_p) as f:
+        m = json.load(f)
+    if cfg.get("smoke") or cfg.get("fake_data") or cfg.get("max_steps") is not None:
+        return "smoke / fake-data / max-steps run", None, None
+    if not m.get("train_finished"):
+        return "training not finished", None, None
+    if m.get("test_acc") is None or m.get("cifar100c_mean") is None:
+        return "evaluation missing (re-run the stage to repair it)", None, None
+    run_lr = float(cfg.get("lr", RECIPES[cfg["arch"]]["lr"]))
+    if cfg["arch"] in lrs and not math.isclose(run_lr, lrs[cfg["arch"]], rel_tol=1e-6):
+        return f"lr {run_lr:g} (analysing {cfg['arch']} at lr {lrs[cfg['arch']]:g})", None, None
+    run = Run(
+        name=name, path=path, arch=cfg["arch"], mode=cfg["mode"], seed=int(cfg["seed"]),
+        width=float(cfg.get("width", 1.0)), depth=cfg.get("depth"),
+        data_frac=float(cfg.get("data_frac", 1.0)), epochs=int(cfg["epochs"]),
+        alpha=cfg.get("alpha") if cfg["mode"] == "distill" else None,
+        T=cfg.get("T") if cfg["mode"] == "distill" else None,
+        clean=m["test_acc"], c_mean=m["cifar100c_mean"],
+        per_corruption=m["cifar100c_per_corruption"],
+        per_severity={int(k): v for k, v in m["cifar100c_per_severity"].items()},
+        val_acc=m.get("val_acc"), extra_mean=m.get("extra_mean"), lr=run_lr,
+    )
+    return "", run, cfg
 
 
 def _kd_setting(runs, cfgs, tuning):
