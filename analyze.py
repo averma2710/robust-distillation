@@ -3,8 +3,12 @@
   python analyze.py                          # reads runs/, writes results/
   python analyze.py --runs-dir runs --out results --formats pdf png
   python analyze.py --demo                   # synthetic runs -> results_demo/ (preview only)
+  python analyze.py --runs-dir runs runs_vit_lr2.5e-4 --lr vit_small=2.5e-4
+                                             # ResNet from runs/, ViT-S rerun at lr 2.5e-4
 
 Reads only config.json, metrics.json, log.jsonl and preds.npz (+ runs/tuning_summary.json).
+One learning rate per student is analysed: --lr if given, else the recipe default. Runs at
+other rates are listed as skipped.
 
 Outputs:
   <out>/figures/fig1a-c..fig4  main report figures (fig1a/b/c: line / +CI / +CI+PI)      figA1..A3  appendix figures
@@ -20,7 +24,7 @@ import matplotlib.pyplot as plt
 
 from analysis import plots, tables
 from analysis.compute import compute
-from analysis.runs import ARCH_LABEL, load_runs
+from analysis.runs import ARCH_LABEL, STUDENT_ARCHS, load_runs
 
 
 def print_summary(s):
@@ -31,6 +35,8 @@ def print_summary(s):
         print(f"skipped {len(s['skipped_runs'])} folders:")
         for r in s["skipped_runs"]:
             print(f"   {r['run']}: {r['reason']}")
+    if s.get("lr"):
+        print("learning rate analysed:", ", ".join(f"{ARCH_LABEL[a]} {v:g}" for a, v in s["lr"].items()))
     if s.get("kd_setting"):
         print(f"main KD setting: alpha={s['kd_setting']['alpha']} T={s['kd_setting']['T']}")
     if "teacher" in s:
@@ -57,25 +63,36 @@ def print_summary(s):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--runs-dir", default="runs")
+    p.add_argument("--runs-dir", nargs="+", default=["runs"],
+                   help="one or more runs folders, e.g. runs runs_vit_lr2.5e-4 (a run name found "
+                        "in several is read from the first)")
     p.add_argument("--out", default=None, help="default: results/ (results_demo/ with --demo)")
     p.add_argument("--formats", nargs="+", default=["pdf", "png"])
     p.add_argument("--poor-fit-r2", type=float, default=0.8,
                    help="flag corruptions whose trend line has probit R^2 below this")
     p.add_argument("--only", nargs="+", default=None, help="only these figure names")
     p.add_argument("--demo", action="store_true", help="analyse synthetic runs (NOT real results)")
+    p.add_argument("--lr", nargs="+", default=[], metavar="ARCH=RATE",
+                   help="learning rate to analyse per student, e.g. vit_small=2.5e-4 "
+                        "(default: the recipe default in utils/optim.py)")
     args = p.parse_args(argv)
+    lr = {}
+    for item in args.lr:
+        arch, sep, val = item.partition("=")
+        if not sep or arch not in STUDENT_ARCHS:
+            p.error(f"--lr expects ARCH=RATE with ARCH in {', '.join(STUDENT_ARCHS)}; got {item!r}")
+        lr[arch] = float(val)
 
     out = args.out or ("results_demo" if args.demo else "results")
     runs_dir = args.runs_dir
     if args.demo:
         from analysis.synthetic import make_synthetic_runs
-        runs_dir = os.path.join(out, "synthetic_runs")
-        if not os.path.exists(os.path.join(runs_dir, "tuning_summary.json")):
-            print(f"writing synthetic runs to {runs_dir} ...")
-            make_synthetic_runs(runs_dir)
+        runs_dir = [os.path.join(out, "synthetic_runs")]
+        if not os.path.exists(os.path.join(runs_dir[0], "tuning_summary.json")):
+            print(f"writing synthetic runs to {runs_dir[0]} ...")
+            make_synthetic_runs(runs_dir[0])
 
-    rs = load_runs(runs_dir)
+    rs = load_runs(runs_dir, lr=lr)
     res = compute(rs, poor_fit_r2=args.poor_fit_r2)
 
     fig_dir, tab_dir = os.path.join(out, "figures"), os.path.join(out, "tables")

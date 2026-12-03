@@ -50,3 +50,58 @@ def test_partial_results(tmp_path):
     os.remove(os.path.join(runs, "tuning_summary.json"))
     s = analyze.main(["--runs-dir", runs, "--out", str(tmp_path / "res"), "--formats", "png"])
     assert list(s["archs"]) == ["resnet18"] and s["skipped_runs"]
+
+
+def test_one_learning_rate_per_arch(tmp_path):
+    """A ViT-S rerun at another learning rate never shares a trend line with the old runs."""
+    import shutil
+    runs = make_synthetic_runs(str(tmp_path / "runs"), n=200)
+    old = "vit_small_normal_w1.0_f1.0_e200_s0"
+    new = "vit_small_normal_w1.0_f1.0_e200_lr0.00025_s0"
+    shutil.copytree(os.path.join(runs, old), os.path.join(runs, new))
+    cfg_p = os.path.join(runs, new, "config.json")
+    cfg = json.load(open(cfg_p))
+    cfg["lr"] = 2.5e-4
+    json.dump(cfg, open(cfg_p, "w"))
+
+    rs = load_runs(runs)                      # default rate: the new run is left out
+    assert len(rs.select("vit_small", "main")) == 3
+    assert [n for n, _ in rs.skipped] == [new]
+
+    chosen = load_runs(runs, lr={"vit_small": 2.5e-4})        # analyze.py --lr vit_small=2.5e-4
+    assert [r.name for r in chosen.select("vit_small", "main")] == [new]
+    assert not chosen.select("vit_small", "trend")              # old-rate trend runs left out
+    assert len(chosen.select("resnet18", "main")) == 3          # ResNet untouched
+    assert chosen.lr["vit_small"] == 2.5e-4
+
+
+def test_rerun_folder_read_alongside_runs(tmp_path):
+    """ResNet-18 from runs/, ViT-S from a separate rerun folder at another learning rate."""
+    import shutil
+    runs = make_synthetic_runs(str(tmp_path / "runs"), n=200)
+    rerun = tmp_path / "runs_vit_lr0.00025"
+    rerun.mkdir()
+    for name in os.listdir(runs):
+        if name.startswith("vit_small"):
+            base, seed = name.rsplit("_s", 1)
+            new = f"{base}_lr0.00025_s{seed}"
+            shutil.copytree(os.path.join(runs, name), rerun / new)
+            cfg_p = rerun / new / "config.json"
+            cfg = json.load(open(cfg_p))
+            cfg["lr"] = 2.5e-4
+            json.dump(cfg, open(cfg_p, "w"))
+    teacher = next(n for n in os.listdir(runs) if n.startswith("teacher"))
+    (rerun / teacher).mkdir()
+    (rerun / teacher / "weights.pt").write_bytes(b"")   # copied head only, as in the rerun plan
+    shutil.copy(os.path.join(runs, "tuning_summary.json"), rerun)
+
+    rs = load_runs([runs, str(rerun)], lr={"vit_small": 2.5e-4})
+    vit = rs.select("vit_small")
+    assert vit and all(os.path.dirname(r.path) == str(rerun) for r in vit)
+    assert len(rs.select("vit_small", "main")) == 3 and len(rs.select("vit_small", "trend")) == 7
+    assert len(rs.select("resnet18", "main")) == 3 and rs.teacher is not None
+    assert all("lr 0.001" in why for _, why in rs.skipped)   # only the old ViT-S runs left out
+
+    s = analyze.main(["--runs-dir", runs, str(rerun), "--lr", "vit_small=2.5e-4",
+                      "--out", str(tmp_path / "res"), "--formats", "png"])
+    assert set(s["archs"]) == {"resnet18", "vit_small"} and s["lr"]["vit_small"] == 2.5e-4

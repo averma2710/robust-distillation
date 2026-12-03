@@ -28,6 +28,7 @@ from typing import Optional
 from utils.io import CONFIG, METRICS, WEIGHTS, file_sha256, read_json
 
 INDEX, CARD = "index.json", "README.md"
+RECIPE_KEYS = ("optimizer", "lr", "weight_decay", "batch_size", "warmup_epochs", "drop_path")
 
 ARCH_NAMES = {"resnet18": "CIFAR ResNet-18", "vit_small": "small ViT", "teacher": "DINOv2 ViT-B/14 teacher"}
 
@@ -97,6 +98,7 @@ def run_entry(run_dir: str) -> dict:
         "data_frac": cfg["data_frac"], "epochs": cfg["epochs"], "seed": cfg["seed"],
         "alpha": cfg["alpha"] if distill else None, "T": cfg["T"] if distill else None,
         "teacher_run": teacher_run_name(cfg) if distill else None,
+        "recipe": {k: cfg.get(k) for k in RECIPE_KEYS},
         "val_acc": m.get("val_acc"), "test_acc": m.get("test_acc"),
         "cifar100c_mean": m.get("cifar100c_mean"), "extra_mean": m.get("extra_mean"),
         "params": m.get("params"), "train_hours": m.get("train_hours"),
@@ -118,7 +120,26 @@ def describe(e: dict) -> str:
     how = (f"distilled from the teacher run `{e['teacher_run']}` (alpha={e['alpha']}, T={e['T']})"
            if e["mode"] == "distill" else "trained from scratch with cross-entropy (no teacher)")
     return (f"{model}, {how}, for {e['epochs']} epochs on {e['data_frac'] * 100:g}% of the 45k "
-            f"CIFAR-100 train split, seed {e['seed']}.")
+            f"CIFAR-100 train split, seed {e['seed']}{_recipe_words(e)}.")
+
+
+def _recipe_words(e: dict) -> str:
+    r = e.get("recipe") or {}
+    if r.get("lr") is None:
+        return ""
+    return f", {(r.get('optimizer') or '').upper() or 'optimizer'} at learning rate {r['lr']:g}"
+
+
+def _lr(e: dict) -> str:
+    lr = (e.get("recipe") or {}).get("lr")
+    return "–" if lr is None else f"{lr:g}"
+
+
+def _same_run(old: Optional[dict], new: dict) -> bool:
+    """True when the weights and results are unchanged. The recipe is left out, so runs
+    pushed before it was recorded get it added to their cards without a new weights upload."""
+    strip = lambda d: {k: v for k, v in d.items() if k != "recipe"}
+    return old is not None and strip(old) == strip(new)
 
 
 # ------------------------------------------------------------------ generated cards
@@ -181,14 +202,14 @@ def index_card(index: dict, repo_id: str, code_url: Optional[str] = None) -> str
         "trend-line models. Each folder is one training run; its README says exactly what it is "
         "and which code commit produced it.", "",
         f"Download: `python push_weights.py pull --repo {repo_id} [--run NAME]` from the project code.", "",
-        "| Run | Model | Mode | α | T | Seed | Test acc | C-100-C mean | Commit |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| Run | Model | Mode | LR | α | T | Seed | Test acc | C-100-C mean | Commit |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for name in sorted(runs):
         e = runs[name]
         lines.append(
             f"| [`{name}`]({name}) | {ARCH_NAMES.get(e['arch'], e['arch'])} w{e['width']} "
-            f"f{e['data_frac']} e{e['epochs']} | {e['mode']} | {e['alpha'] if e['alpha'] is not None else '–'} "
+            f"f{e['data_frac']} e{e['epochs']} | {e['mode']} | {_lr(e)} | {e['alpha'] if e['alpha'] is not None else '–'} "
             f"| {e['T'] if e['T'] is not None else '–'} | {e['seed']} | {_pct(e['test_acc'])} "
             f"| {_pct(e['cifar100c_mean'])} | {_commit(e, code_url)} |")
     return "\n".join(lines) + "\n"
@@ -249,14 +270,20 @@ def push(hub, runs_dir: str, only=None, dry_run=False, private=False, code_url=N
     hub.ensure_repo(private)
     index, revision = hub.read_index()
     index.setdefault("runs", {})
-    changed = [n for n, e in entries.items() if index["runs"].get(n) != e]
-    for n in sorted(set(entries) - set(changed)):
+    changed = [n for n, e in entries.items() if not _same_run(index["runs"].get(n), e)]
+    relabel = [n for n, e in entries.items() if n not in changed and index["runs"][n] != e]
+    for n in sorted(set(entries) - set(changed) - set(relabel)):
         print(f"same  {n}: already on the Hub")
-    if not changed:
+    for n in sorted(relabel):
+        print(f"card  {n}: weights already on the Hub; updating its recipe in the cards")
+    if not changed and not relabel:
         print("Nothing new to push.")
         return {"pushed": [], "skipped": skipped}
 
     files = {}
+    for n in relabel:
+        index["runs"][n] = entries[n]
+        files[f"{n}/{CARD}"] = run_card(entries[n], hub.repo_id, code_url).encode()
     for n in changed:
         d = os.path.join(runs_dir, n)
         index["runs"][n] = entries[n]
@@ -269,10 +296,11 @@ def push(hub, runs_dir: str, only=None, dry_run=False, private=False, code_url=N
     files[CARD] = index_card(index, hub.repo_id, code_url).encode()
 
     commits = sorted({(entries[n]["git_commit"] or "unknown")[:7] for n in changed})
-    message = f"Add {len(changed)} run(s) from code {', '.join(commits)}"
-    url = hub.commit(files, message, "\n".join(f"- {n}" for n in changed), parent=revision)
-    print(f"Pushed {len(changed)} run(s): {url}")
-    return {"pushed": changed, "skipped": skipped, "url": url}
+    message = (f"Add {len(changed)} run(s) from code {', '.join(commits)}" if changed
+               else f"Add the training recipe to {len(relabel)} run card(s)")
+    url = hub.commit(files, message, "\n".join(f"- {n}" for n in changed + relabel), parent=revision)
+    print(f"Pushed {len(changed)} run(s), updated {len(relabel)} card(s): {url}")
+    return {"pushed": changed, "relabelled": relabel, "skipped": skipped, "url": url}
 
 
 def pull(hub, runs_dir: str, only=None):

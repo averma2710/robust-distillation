@@ -173,7 +173,8 @@ def severity_table(rs: RunSet, res: Results, out):
 
 def summary(rs: RunSet, res: Results):
     """Machine-readable headline numbers (also printed by analyze.py)."""
-    s = {"kd_setting": {"alpha": rs.kd_setting[0], "T": rs.kd_setting[1]} if rs.kd_setting else None,
+    s = {"lr": dict(rs.lr),
+         "kd_setting": {"alpha": rs.kd_setting[0], "T": rs.kd_setting[1]} if rs.kd_setting else None,
          "n_runs": {role: len(rs.select(role=role))
                     for role in ("teacher", "main", "distill", "trend", "tune")},
          "skipped_runs": [{"run": n, "reason": why} for n, why in rs.skipped],
