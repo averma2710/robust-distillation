@@ -4,8 +4,11 @@ Roles (from config.json + runs/tuning_summary.json, never from the folder name):
   teacher   frozen DINOv2 + linear head
   main      normal student at the default recipe (w1.0, f1.0, default epochs), seeds 0-2
   trend     any other normal student (width / data / epoch variants)
-  distill   distilled student at the default recipe with the winning (alpha, T)
-  tune      any other distilled student (the stage-2 grid)
+  distill        distilled student at the default recipe with the winning (alpha, T)
+  distill_trend  distilled student with the winning (alpha, T) but a trend variant (width /
+                 data / epochs): weaker distilled models whose clean accuracy can fall inside
+                 the trend line's range, so their ER needs no extrapolation
+  tune           any other distilled student (the stage-2 grid)
 
 The trend line of an architecture is fitted on ALL its normal runs (trend + main),
 as specified in experiment.md. Distilled runs are never part of the fit.
@@ -188,8 +191,13 @@ def load_runs(runs_dir: Union[str, Sequence[str]], lr: Optional[Dict[str, float]
         elif r.mode == "normal":
             r.role = "main" if _is_default_recipe(cfg) else "trend"
         else:
-            main = _is_default_recipe(cfg) and kd is not None and (float(r.alpha), float(r.T)) == kd
-            r.role = "distill" if main else "tune"
+            at_kd = kd is not None and (float(r.alpha), float(r.T)) == kd
+            if at_kd and _is_default_recipe(cfg):
+                r.role = "distill"
+            elif at_kd:
+                r.role = "distill_trend"
+            else:
+                r.role = "tune"
         r.variant = _variant(cfg) if r.arch != "teacher" else ""
     return RunSet(runs, skipped, kd, tuning, lrs)
 

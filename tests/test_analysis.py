@@ -105,3 +105,43 @@ def test_rerun_folder_read_alongside_runs(tmp_path):
     s = analyze.main(["--runs-dir", runs, str(rerun), "--lr", "vit_small=2.5e-4",
                       "--out", str(tmp_path / "res"), "--formats", "png"])
     assert set(s["archs"]) == {"resnet18", "vit_small"} and s["lr"]["vit_small"] == 2.5e-4
+
+
+def test_distilled_variants_are_scored_without_extrapolation(tmp_path):
+    """A weaker distilled run (fewer epochs) at the main KD setting gets role distill_trend,
+    is scored against the line, and counts towards the in-range estimate when its clean
+    accuracy lies inside the trend runs' range."""
+    import csv
+    import shutil
+
+    from analysis.compute import compute
+
+    runs = make_synthetic_runs(str(tmp_path / "runs"), n=200)
+    rs = load_runs(runs)
+    src = rs.select("resnet18", "distill")[0]
+    pts = rs.fit_runs("resnet18")
+    lo, hi = min(r.clean for r in pts), max(r.clean for r in pts)
+
+    name = src.name.replace("_e200_", "_e50_")
+    dst = os.path.join(runs, name)
+    shutil.copytree(src.path, dst)
+    for fname, key, value in (("config.json", "epochs", 50), ("metrics.json", "test_acc", (lo + hi) / 2)):
+        p = os.path.join(dst, fname)
+        d = json.loads(open(p).read())
+        d[key] = value
+        open(p, "w").write(json.dumps(d))
+
+    rs = load_runs(runs)
+    assert [r.name for r in rs.select("resnet18", "distill_trend")] == [name]
+    assert rs.select("resnet18", "distill")  # the main distilled runs keep their role
+    ers = compute(rs).er["overall"]["resnet18"]
+    assert len(ers["distill_trend"].values) == 1
+    assert len(ers["distill_in_range"].values) >= 1
+
+    out = tmp_path / "results"
+    s = analyze.main(["--runs-dir", runs, "--out", str(out), "--formats", "png"])
+    a = s["archs"]["resnet18"]
+    assert a["er_distill_trend"]["n"] == 1 and a["er_distill_in_range"]["extrapolated"] is False
+    assert "extrapolated" in a["er_distill"] and len(a["fit"]["clean_range"]) == 2
+    rows = list(csv.DictReader(open(out / "tables" / "tableA_distilled_runs.csv")))
+    assert {r["run"]: r["inside_trend_range"] for r in rows}[name] == "1"
