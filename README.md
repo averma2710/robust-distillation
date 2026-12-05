@@ -144,6 +144,11 @@ Options: `--poor-fit-r2 0.8`, `--formats pdf png`, `--only <fig names>`.
   The teacher sits far beyond it (dashed), so its effective robustness is shown for reference only.
 - Per-corruption results are descriptive, since many comparisons are made at once. With 3 seeds and 10 trend
   points, small differences should be read with care.
+- **Same-recipe pairs** (table 2, `tableA_kd_pairs.csv`, `kd_pairs` in summary.json): each distilled run
+  minus the normal run trained the same way (same width, depth, data fraction and epochs), both scored
+  against the same line; the default recipe counts as one pair (seed means). With the weaker distilled
+  runs (role `distill_trend`) inside the trend range, this needs no extrapolation, and the training
+  setting's own effect on the line cancels. The interval is a t-interval over pairs.
 
 ## Reproducibility
 

@@ -1,15 +1,59 @@
 """All numbers behind the figures and tables, computed once from a RunSet."""
 
 from dataclasses import dataclass, field
-from typing import Dict
+from typing import Dict, List, Optional
 
 import numpy as np
+from scipy.stats import t as student_t
 
-from analysis.robustness import (GroupER, LineFit, er_difference, fit_line, group_er,
+from analysis.robustness import (LEVEL, GroupER, LineFit, er_difference, fit_line, group_er,
                                  independent_difference, teacher_agreement)
 from analysis.runs import CORRUPTIONS, SEVERITIES, STUDENT_ARCHS, RunSet
 
 METRICS = ("overall",) + CORRUPTIONS
+
+
+@dataclass
+class PairResult:
+    """ER gain from KD on same-recipe pairs: each distilled run minus the normal run trained
+    the same way (same width, depth, data fraction and epochs), both scored against the same
+    line; the default recipe counts as one pair (means over its seeds). Both runs of a pair lie
+    inside the line's data (when the distilled one does), and the training setting's own effect
+    on the line cancels. The interval is a t-interval over pairs; it ignores the line's own
+    uncertainty, which mostly cancels within a pair."""
+    rows: List[dict]        # variant, clean_distill, clean_normal, er_distill, er_normal, diff
+    mean: float
+    ci_lo: float            # nan with a single pair
+    ci_hi: float
+    n_positive: int
+
+
+def kd_pairs(rs: RunSet, fit: LineFit, arch: str) -> Optional[PairResult]:
+    er = lambda r: float(fit.er([r.clean], [r.c_mean])[0])
+    rows = []
+    kd, nm = rs.select(arch, "distill"), rs.select(arch, "main")
+    if kd and nm:
+        rows.append(dict(variant="default",
+                         clean_distill=float(np.mean([r.clean for r in kd])),
+                         clean_normal=float(np.mean([r.clean for r in nm])),
+                         er_distill=float(np.mean([er(r) for r in kd])),
+                         er_normal=float(np.mean([er(r) for r in nm]))))
+    key = lambda r: (r.width, r.depth, r.data_frac, r.epochs)
+    normals = {key(r): r for r in rs.select(arch, "trend")}
+    for r in rs.select(arch, "distill_trend"):
+        m = normals.get(key(r))
+        if m is not None:
+            rows.append(dict(variant=r.variant, clean_distill=r.clean, clean_normal=m.clean,
+                             er_distill=er(r), er_normal=er(m)))
+    if not rows:
+        return None
+    for row in rows:
+        row["diff"] = row["er_distill"] - row["er_normal"]
+    d = np.array([row["diff"] for row in rows])
+    half = (float(student_t.ppf(0.5 + LEVEL / 2, len(d) - 1)) * d.std(ddof=1) / np.sqrt(len(d))
+            if len(d) > 1 else float("nan"))
+    return PairResult(rows, float(d.mean()), float(d.mean() - half), float(d.mean() + half),
+                      int((d > 0).sum()))
 
 
 @dataclass
@@ -21,6 +65,7 @@ class Results:
     delta: Dict[str, Dict[str, tuple]] = field(default_factory=dict)  # metric -> arch -> (est, lo, hi, se)
     gap: Dict[str, tuple] = field(default_factory=dict)               # metric -> (est, lo, hi, se)
     agreement: Dict[str, Dict[str, list]] = field(default_factory=dict)  # arch -> mode -> [per-seed]
+    pairs: Dict[str, PairResult] = field(default_factory=dict)  # arch -> same-recipe pairs (overall)
     archs: tuple = ()
     poor_fit_r2: float = 0.8
 
@@ -58,6 +103,9 @@ def compute(rs: RunSet, poor_fit_r2: float = 0.8, agreement: bool = False) -> Re
             if "normal" in ers and "distill" in ers:
                 res.delta.setdefault(metric, {})[arch] = er_difference(
                     fit, ers["distill"], ers["normal"])
+        pairs = kd_pairs(rs, res.fits["overall"][arch], arch)
+        if pairs is not None:
+            res.pairs[arch] = pairs
 
     res.archs = tuple(archs)
     if all(a in res.delta.get("overall", {}) for a in STUDENT_ARCHS):

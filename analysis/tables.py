@@ -94,6 +94,11 @@ def er_tests(rs: RunSet, res: Results, out):
         if arch in res.delta.get("overall", {}):
             d = res.delta["overall"][arch]
             rows.append([f"ER gain from KD, {ARCH_LABEL[arch]} (KD − normal)", d[0], None])
+        if arch in res.pairs:
+            pr = res.pairs[arch]
+            ci = f", 95% CI {_s(pr.ci_lo, 2)} to {_s(pr.ci_hi, 2)}" if np.isfinite(pr.ci_lo) else ""
+            rows.append([f"ER gain from KD, {ARCH_LABEL[arch]}, same-recipe pairs "
+                         f"(n={len(pr.rows)}, {pr.n_positive} positive{ci})", pr.mean, None])
     if "overall" in res.gap:
         g = res.gap["overall"]
         rows.append(["ViT-S gain − ResNet-18 gain", g[0], None])
@@ -177,6 +182,16 @@ def distilled_runs_table(rs: RunSet, res: Results, out):
               rows)
 
 
+def kd_pairs_table(rs: RunSet, res: Results, out):
+    """TA (appendix): same-recipe pairs, each distilled run against the normal run trained the
+    same way, both scored against the architecture's line (see compute.PairResult)."""
+    rows = [[arch, r["variant"], r["clean_distill"], r["clean_normal"], r["er_distill"],
+             r["er_normal"], r["diff"]]
+            for arch in res.archs if arch in res.pairs for r in res.pairs[arch].rows]
+    write_csv(os.path.join(out, "tableA_kd_pairs.csv"),
+              ["arch", "variant", "clean_kd", "clean_normal", "er_kd", "er_normal", "er_gain"], rows)
+
+
 def severity_table(rs: RunSet, res: Results, out):
     rows = []
     groups = [("teacher", "teacher", [rs.teacher] if rs.teacher else [])]
@@ -214,6 +229,12 @@ def summary(rs: RunSet, res: Results):
         if arch in res.delta.get("overall", {}):
             dl = res.delta["overall"][arch]
             d["er_gain_from_kd"] = {"mean": dl[0]}
+        if arch in res.pairs:
+            pr = res.pairs[arch]
+            fin = lambda x: float(x) if np.isfinite(x) else None
+            d["kd_pairs"] = {"mean": pr.mean, "ci_lo": fin(pr.ci_lo), "ci_hi": fin(pr.ci_hi),
+                             "n": len(pr.rows), "n_positive": pr.n_positive,
+                             "variants": [r["variant"] for r in pr.rows]}
         d["poor_fit_corruptions"] = [c for c in CORRUPTIONS if res.poor_fit(c, arch)]
         s["archs"][arch] = d
     if "overall" in res.gap:
@@ -230,4 +251,5 @@ def write_all(rs, res, out):
         per_corruption(rs, res, out)
         trend_tables(rs, res, out)
         distilled_runs_table(rs, res, out)
+        kd_pairs_table(rs, res, out)
         severity_table(rs, res, out)

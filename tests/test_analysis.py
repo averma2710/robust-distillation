@@ -145,3 +145,48 @@ def test_distilled_variants_are_scored_without_extrapolation(tmp_path):
     assert "extrapolated" in a["er_distill"] and len(a["fit"]["clean_range"]) == 2
     rows = list(csv.DictReader(open(out / "tables" / "tableA_distilled_runs.csv")))
     assert {r["run"]: r["inside_trend_range"] for r in rows}[name] == "1"
+
+
+def test_same_recipe_pairs(tmp_path):
+    """Each weaker distilled run is paired with the normal run trained the same way (same
+    epochs here), both scored against the same line; the default recipe is one more pair."""
+    import csv
+    import shutil
+
+    from analysis.compute import compute
+
+    runs = make_synthetic_runs(str(tmp_path / "runs"), n=200)
+    rs = load_runs(runs)
+    src = rs.select("resnet18", "distill")[0]
+    pts = rs.fit_runs("resnet18")
+    lo, hi = min(r.clean for r in pts), max(r.clean for r in pts)
+    dst = os.path.join(runs, src.name.replace("_e200_", "_e50_"))
+    shutil.copytree(src.path, dst)
+    for fname, key, value in (("config.json", "epochs", 50), ("metrics.json", "test_acc", (lo + hi) / 2)):
+        p = os.path.join(dst, fname)
+        d = json.loads(open(p).read())
+        d[key] = value
+        open(p, "w").write(json.dumps(d))
+
+    rs = load_runs(runs)
+    res = compute(rs)
+    pr = res.pairs["resnet18"]
+    assert [r["variant"] for r in pr.rows] == ["default", "50 ep"]
+    fit = res.fits["overall"]["resnet18"]
+    kd = rs.select("resnet18", "distill_trend")[0]
+    normal = [r for r in rs.select("resnet18", "trend") if r.variant == "50 ep"][0]
+    want = fit.er([kd.clean], [kd.c_mean])[0] - fit.er([normal.clean], [normal.c_mean])[0]
+    assert np.isclose(pr.rows[1]["diff"], want)
+    assert np.isclose(pr.mean, np.mean([r["diff"] for r in pr.rows]))
+    assert pr.ci_lo < pr.mean < pr.ci_hi
+    assert len(res.pairs["vit_small"].rows) == 1          # default pair only: no interval
+    assert np.isnan(res.pairs["vit_small"].ci_lo)
+
+    out = tmp_path / "results"
+    s = analyze.main(["--runs-dir", runs, "--out", str(out), "--formats", "png"])
+    assert s["archs"]["resnet18"]["kd_pairs"]["n"] == 2
+    assert s["archs"]["vit_small"]["kd_pairs"]["ci_lo"] is None
+    json.loads((out / "summary.json").read_text())       # stays valid JSON (no NaN)
+    rows = list(csv.DictReader(open(out / "tables" / "tableA_kd_pairs.csv")))
+    assert [(r["arch"], r["variant"]) for r in rows if r["arch"] == "resnet18"] == \
+        [("resnet18", "default"), ("resnet18", "50 ep")]

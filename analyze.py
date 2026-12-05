@@ -54,6 +54,11 @@ def print_summary(s):
         if "er_gain_from_kd" in d:
             g = d["er_gain_from_kd"]
             print(f"   ER gain from KD  {pp(g['mean'])}")
+        if "kd_pairs" in d:
+            g = d["kd_pairs"]
+            ci = f" [{pp(g['ci_lo'])}, {pp(g['ci_hi'])}]" if g["ci_lo"] is not None else ""
+            print(f"   ER gain from KD, same-recipe pairs  {pp(g['mean'])}{ci}  "
+                  f"(n={g['n']}, {g['n_positive']} positive)")
         if d["poor_fit_corruptions"]:
             print(f"   poor fits (R^2 < {s['poor_fit_r2_threshold']}): "
                   f"{', '.join(d['poor_fit_corruptions'])}")
