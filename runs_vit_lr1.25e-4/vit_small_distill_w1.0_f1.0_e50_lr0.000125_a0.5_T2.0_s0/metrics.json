@@ -1,0 +1,47 @@
+{
+  "arch": "vit_small",
+  "best_epoch": 46,
+  "best_val_acc": 0.5502,
+  "cifar100c_mean": 0.4077346666666667,
+  "cifar100c_per_corruption": {
+    "brightness": 0.49958,
+    "contrast": 0.32326,
+    "defocus_blur": 0.47556000000000004,
+    "elastic_transform": 0.49508,
+    "fog": 0.4375,
+    "frost": 0.41181999999999996,
+    "gaussian_noise": 0.23874,
+    "glass_blur": 0.38942,
+    "impulse_noise": 0.29603999999999997,
+    "jpeg_compression": 0.44172,
+    "motion_blur": 0.44508000000000003,
+    "pixelate": 0.47084000000000004,
+    "shot_noise": 0.29688000000000003,
+    "snow": 0.43806,
+    "zoom_blur": 0.45644
+  },
+  "cifar100c_per_severity": {
+    "1": 0.5075933333333332,
+    "2": 0.45987999999999996,
+    "3": 0.41278,
+    "4": 0.35432666666666673,
+    "5": 0.30409333333333327
+  },
+  "epochs_completed": 50,
+  "extra_mean": 0.39800500000000005,
+  "extra_per_corruption": {
+    "gaussian_blur": 0.43716,
+    "saturate": 0.34892,
+    "spatter": 0.5049399999999999,
+    "speckle_noise": 0.301
+  },
+  "mode": "distill",
+  "params": 10730212,
+  "run_name": "vit_small_distill_w1.0_f1.0_e50_lr0.000125_a0.5_T2.0_s0",
+  "seed": 0,
+  "steps": 17550,
+  "test_acc": 0.5549,
+  "train_finished": true,
+  "train_hours": 0.633,
+  "val_acc": 0.5482
+}
