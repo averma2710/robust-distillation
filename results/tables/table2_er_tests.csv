@@ -2,9 +2,11 @@ quantity,mean,std_over_seeds
 ER of ResNet-18 KD,0.004454998521468356,0.00117134521416945
 "ER of ResNet-18 KD, runs inside the trend range (n=5)",0.0027819229614294396,0.0057679427047056175
 "ER gain from KD, ResNet-18 (KD − normal)",0.0037556039951001465,
+"ER gain from KD, ResNet-18, same-recipe pairs (n=5, 4 positive, 95% CI -0.04 to +0.50)",0.002269797814695414,
 ER of ViT-S KD,0.003605218822742932,0.0019175708202638652
 "ER of ViT-S KD, runs inside the trend range (n=4)",0.00759682933982915,0.009280813251543844
 "ER gain from KD, ViT-S (KD − normal)",0.007469116940605702,
+"ER gain from KD, ViT-S, same-recipe pairs (n=5, 4 positive, 95% CI +0.11 to +1.11)",0.006127117690262118,
 ViT-S gain − ResNet-18 gain,0.0037135129455055558,
 Teacher ER vs ResNet-18 line (extrapolated),0.08191949136500509,
 Teacher ER vs ViT-S line (extrapolated),0.03968938786983278,

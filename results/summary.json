@@ -125,6 +125,20 @@
       "er_gain_from_kd": {
         "mean": 0.0037556039951001465
       },
+      "kd_pairs": {
+        "mean": 0.002269797814695414,
+        "ci_lo": -0.0004115069591041449,
+        "ci_hi": 0.004951102588494973,
+        "n": 5,
+        "n_positive": 4,
+        "variants": [
+          "default",
+          "100 ep",
+          "50 ep",
+          "data 0.25",
+          "data 0.5"
+        ]
+      },
       "poor_fit_corruptions": [
         "gaussian_noise",
         "shot_noise",
@@ -186,6 +200,20 @@
       },
       "er_gain_from_kd": {
         "mean": 0.007469116940605702
+      },
+      "kd_pairs": {
+        "mean": 0.006127117690262118,
+        "ci_lo": 0.001135852881234879,
+        "ci_hi": 0.011118382499289356,
+        "n": 5,
+        "n_positive": 4,
+        "variants": [
+          "default",
+          "100 ep",
+          "50 ep",
+          "data 0.25",
+          "data 0.5"
+        ]
       },
       "poor_fit_corruptions": [
         "gaussian_noise",
