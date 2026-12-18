@@ -129,20 +129,22 @@ def _scatter_panel(ax, rs, res, arch, metric, bands=("ci",), show_teacher=True, 
     return res.er[metric][arch].get("distill")
 
 
-def fig_er_scatter(rs: RunSet, res: Results, bands=("ci",)):
+def fig_er_scatter(rs: RunSet, res: Results, bands=("ci",), annotate=False):
     """F1. Corrupted vs clean accuracy on probit axes, one panel per student architecture.
-    bands: () line only, ('ci',) confidence band, ('ci', 'pi') plus prediction band."""
+    bands: () line only, ('ci',) confidence band, ('ci', 'pi') plus prediction band.
+    annotate: print the KD group ERs in each panel. Off by default: the headline number is
+    the same-recipe pair estimate (table 2), which these per-group values would contradict."""
     if not res.archs:
         return None
     fig, axes = plt.subplots(1, len(res.archs), figsize=(FULL_W, 3.0), squeeze=False)
     for ax, arch in zip(axes[0], res.archs):
         kd = _scatter_panel(ax, rs, res, arch, "overall", bands)
         ax.set_title(f"{ARCH_LABEL[arch]}", color=INK)
-        if kd is not None:
+        if annotate and kd is not None:
             ax.text(0.97, 0.04, f"KD effective robustness {pct(kd.mean):+.1f} pp",
                     transform=ax.transAxes, ha="right", va="bottom", fontsize=7, color=INK2)
         in_range = res.er["overall"][arch].get("distill_in_range")
-        if in_range is not None:
+        if annotate and in_range is not None:
             ax.text(0.97, 0.11, f"KD inside the trend range {pct(in_range.mean):+.1f} pp "
                                 f"(n={len(in_range.values)})",
                     transform=ax.transAxes, ha="right", va="bottom", fontsize=7, color=INK2)
